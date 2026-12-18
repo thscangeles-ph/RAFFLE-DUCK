@@ -6,9 +6,9 @@ An offline duck race for raffles and prize draws. It handles up to 100 names and
 
 1. Open `index.html` in any modern browser (Chrome, Edge, Firefox, Safari). It needs no internet and no install.
 2. **1. Ducks:** type or paste names, one per line (max 100). You can also import a `.txt`/`.csv` file, or click **Fill 1 to N** to race numbered ducks.
-3. **2. Race:** pick the race length (10 sec to 1½ min) and the number of winners (1 to 10). You can also remove winners from the list after each draw, and choose the duck colours and scene.
-4. **3. Sound & Display:** set the race title, sound effects, music, live leaderboard, auto full screen, and which names show on the ducks.
-5. Press **Start Race** (or Space). The winners are shown at the end, and you can copy the full finishing order.
+3. **2. Race:** pick the race length (10 sec to 1½ min, or **Custom…** to type your own, from 5 to 600 seconds) and the number of winners (1 to 10). You can also have winners removed from the list automatically, and choose the duck colours and scene.
+4. **3. Sound & Display:** set the race title, sound effects, the cute farm-style race music (with a **Preview music** button), live leaderboard, auto full screen, and which names show on the ducks.
+5. Press **Start Race** (or Space). The winners are shown at the end. From there you can **Remove winner from list** so the picked name can't win again (**Put back in list** undoes it), copy the full finishing order, or race again.
 
 Keys: `Space`/`Enter` start · `F` full screen · `M` mute.
 
