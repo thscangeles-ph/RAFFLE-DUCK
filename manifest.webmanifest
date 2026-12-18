@@ -1,0 +1,14 @@
+{
+  "name": "Raffle Duck Race",
+  "short_name": "Duck Race",
+  "description": "Offline raffle duck race for up to 100 names.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1e88e5",
+  "theme_color": "#1e88e5",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
