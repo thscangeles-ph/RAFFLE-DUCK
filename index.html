@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1e88e5">
 <title>Raffle Duck Race</title>
+<meta name="claude:search" content="A raffle duck race game for up to 100 names that picks random winners. Enter names, choose race length and number of winners, then watch cartoon rubber ducks race down a river to a checkered finish line in full screen. Also known as a duck derby, random name picker or prize draw.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
@@ -81,6 +82,7 @@
   .btn.green{background:linear-gradient(#6fdc6a,var(--green))}
   .btn.orange{background:linear-gradient(#ffbd52,var(--orange))}
   .btn.red{background:linear-gradient(#ff7676,var(--red))}
+  .btn.purple{background:linear-gradient(#b48cff,#7c4dff)}
   .btn.file{cursor:pointer}
   .btn svg{width:22px;height:22px;fill:currentColor;filter:drop-shadow(0 2px 0 rgba(0,0,0,.3))}
 
@@ -94,6 +96,11 @@
   .seg button{appearance:none;cursor:pointer;border:4px solid var(--ink);background:#fff;color:var(--ink);font-weight:800;font-size:17px;padding:8px 16px;border-radius:14px;box-shadow:0 4px 0 var(--ink)}
   .seg button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
   .seg button.on{background:var(--yellow)}
+  .custom-dur{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-weight:800;background:#fff6c4;border:3px dashed var(--orange-d);border-radius:14px;padding:8px 12px}
+  .custom-dur input{width:110px;font-size:20px}
+  .custom-dur small{font-weight:700;opacity:.7}
+  .check-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+  .check-row .check{margin:0}
   .stepper{display:inline-flex;align-items:center;border:4px solid var(--ink);border-radius:16px;overflow:hidden;box-shadow:0 4px 0 var(--ink);background:#fff}
   .stepper button{appearance:none;border:none;background:var(--blue);color:#fff;font-size:28px;font-weight:900;width:52px;height:50px;cursor:pointer}
   .stepper button:active{filter:brightness(.85)}
@@ -115,7 +122,7 @@
   .foot-note{width:100%;text-align:center;font-size:13px;font-weight:700;opacity:.65;margin:-4px 0 0}
 
   /* ---------- results ---------- */
-  .result-card{width:min(620px,100%);text-align:center;padding:0 0 18px;overflow:auto}
+  .result-card{width:min(700px,100%);text-align:center;padding:0 0 18px;overflow:auto}
   .ribbon{background:linear-gradient(#ffdf5e,var(--yellow));border-bottom:5px solid var(--ink);font-size:clamp(34px,7vw,58px);font-weight:900;letter-spacing:3px;color:#fff;padding:10px;
           text-shadow:0 4px 0 var(--ink),3px 0 0 var(--ink),-3px 0 0 var(--ink),0 -3px 0 var(--ink),3px 3px 0 var(--ink),-3px 3px 0 var(--ink)}
   #winDuck{width:200px;height:150px;margin:8px auto 0;display:block}
@@ -132,6 +139,7 @@
   details summary{cursor:pointer;font-weight:800}
   details ol{max-height:28vh;overflow:auto;margin:6px 0;padding-left:34px;font-weight:700;columns:2;column-gap:28px}
   #removedNote{padding:0 18px}
+  .result-card .row{padding:0 16px}
 
   /* ---------- HUD ---------- */
   #hud{position:fixed;inset:0;pointer-events:none;z-index:20}
@@ -243,6 +251,12 @@
           <div class="seg" data-key="duration">
             <button data-v="10">10 sec</button><button data-v="20">20 sec</button><button data-v="30">30 sec</button>
             <button data-v="45">45 sec</button><button data-v="60">1 min</button><button data-v="90">1&frac12; min</button>
+            <button data-v="custom">Custom&hellip;</button>
+          </div>
+          <div class="custom-dur hidden" id="customDur">
+            <label for="durIn">Your own length:</label>
+            <input type="number" id="durIn" min="5" max="600" step="1" inputmode="numeric">
+            <span>seconds</span> <small id="durHint">(5 to 600)</small>
           </div>
         </div>
         <div class="field">
@@ -252,7 +266,7 @@
         </div>
         <div class="field">
           <label class="check"><input type="checkbox" id="optRemove"><span class="tick"></span>
-            <span>Remove winners from the list after each race <small>(for several raffle draws)</small></span></label>
+            <span>Remove winners from the list automatically <small>(you can also do it by hand on the winner screen)</small></span></label>
         </div>
         <div class="field">
           <div class="lbl">Duck colours</div>
@@ -272,7 +286,8 @@
         </div>
         <div class="field">
           <label class="check"><input type="checkbox" id="optSfx"><span class="tick"></span><span>Sound effects <small>(quacks, countdown, cheers)</small></span></label>
-          <label class="check"><input type="checkbox" id="optMusic"><span class="tick"></span><span>Race music</span></label>
+          <div class="check-row"><label class="check"><input type="checkbox" id="optMusic"><span class="tick"></span><span>Race music <small>(cute farm tune)</small></span></label>
+          <button class="btn blue sm" id="previewBtn">Preview music</button></div>
           <label class="check"><input type="checkbox" id="optBoard"><span class="tick"></span><span>Live leaderboard</span></label>
           <label class="check"><input type="checkbox" id="optFS"><span class="tick"></span><span>Go full screen when the race starts</span></label>
         </div>
@@ -302,8 +317,9 @@
     <details id="allRes"><summary>Full finishing order</summary><ol id="allList"></ol></details>
     <div class="row center wrap">
       <button class="btn green" id="againBtn">Race Again</button>
+      <button class="btn red" id="removeBtn">Remove winner from list</button>
       <button class="btn blue" id="copyBtn">Copy results</button>
-      <button class="btn orange" id="toSettingsBtn">Settings</button>
+      <button class="btn purple" id="toSettingsBtn">Settings</button>
     </div>
     <p class="hint" id="removedNote"></p>
   </div>
@@ -330,7 +346,7 @@ const ICON = {
 
 /* ---------------- settings & storage ---------------- */
 const DEFAULTS = {
-  names:'', duration:20, winners:1, removeWinners:false, colors:'classic', scene:'day',
+  names:'', duration:20, durCustom:false, winners:1, removeWinners:false, colors:'classic', scene:'day',
   sfx:true, music:true, board:true, autoFS:true, labels:'all', title:'', history:[]
 };
 let S = loadSettings();
@@ -452,7 +468,7 @@ function sampleTab(tab,u){
 function startRace(){
   const names = raceNames();
   if(names.length < 2){ flashWarn('Add at least 2 names to race.'); switchTab('ducks'); return; }
-  Snd.init();
+  Snd.init(); Snd.stopMusic(); updatePreviewBtn();
   if(S.autoFS && !isFS()) enterFS();
   hideResults();
   $('#settings').classList.remove('show');
@@ -475,7 +491,7 @@ function startRace(){
     const vEnd = (L - d.x0) * (d.tab[d.tab.length-1]-d.tab[d.tab.length-2]) * (d.tab.length-1) / d.T;
     d.over = Math.min(0.15, vEnd*0.9) * (1 - 0.6*r/N);
   });
-  race = { t:0, cd:3, L, D, order, nW, finishCount:0, resultsShown:false, lastBoard:0, lastQuack:0,
+  race = { namesText:S.names, removal:null, t:0, cd:3, L, D, order, nW, finishCount:0, resultsShown:false, lastBoard:0, lastQuack:0,
            calls:{off:false, half:false, final:false}, cdShown:-1, photo: N>1 && (ducks[order[1]].T - ducks[order[0]].T) < 0.25 };
   cam = camStart;
   $('#hudTitle').textContent = S.title || '';
@@ -605,22 +621,52 @@ function showResults(){
   const stamp = new Date().toLocaleString();
   winners.forEach((d,i)=>S.history.push({name:label(d), place:i+1, at:stamp}));
   if(S.history.length > 200) S.history = S.history.slice(-200);
-  let note = '';
-  if(S.removeWinners){
-    const all = parseNames(S.names);
-    const removeIdx = new Set(winners.filter(d=>d.name).map(d=>d.num-1));
-    const left = all.filter((_,i)=>!removeIdx.has(i));
-    S.names = left.join('\n'); $('#names').value = S.names; updateCount();
-    note = (winners.length===1 ? 'The winner has' : 'The winners have') + ' been removed from the list. ' + Math.min(left.length,MAX_DUCKS) + ' ducks left.';
-    if(left.length < 2) note += ' Add more names to race again.';
-  }
-  $('#removedNote').textContent = note;
-  $('#againBtn').disabled = raceNames().length < 2;
+  if(S.removeWinners) removeWinners();
+  updateRemoveUI();
   save();
   $('#results').classList.add('show');
   startConfetti();
 }
 function hideResults(){ $('#results').classList.remove('show'); }
+
+/* remove the picked name(s) from the list, or put them back */
+function raceWinners(){ return race.order.slice(0, race.nW).map(i=>ducks[i]); }
+function setNamesText(text){ S.names = text; namesEl.value = text; updateCount(); save(); }
+function removeWinners(){
+  if(!race || race.removal) return;
+  const before = S.names, winners = raceWinners();
+  let all = parseNames(before);
+  if(before === race.namesText){
+    const idx = new Set(winners.map(d=>d.num-1));
+    all = all.filter((_,i)=>!idx.has(i));
+  } else {
+    for(const d of winners){ const k = all.indexOf(d.name); if(k >= 0) all.splice(k,1); }
+  }
+  setNamesText(all.join('\n'));
+  race.removal = { before, after:S.names };
+  updateRemoveUI();
+}
+function putBackWinners(){
+  if(!race || !race.removal) return;
+  const r = race.removal;
+  setNamesText(S.names === r.after ? r.before : parseNames(S.names).concat(raceWinners().map(d=>d.name)).join('\n'));
+  race.removal = null;
+  updateRemoveUI();
+}
+function updateRemoveUI(){
+  if(!race) return;
+  const many = race.nW > 1, removed = !!race.removal, left = parseNames(S.names).length;
+  const b = $('#removeBtn');
+  b.textContent = removed ? 'Put back in list' : (many ? 'Remove winners from list' : 'Remove winner from list');
+  b.className = 'btn ' + (removed ? 'orange' : 'red');
+  let note = '';
+  if(removed){
+    note = (many ? 'The winners have' : 'The winner has') + ' been removed from the list. ' + Math.min(left, MAX_DUCKS) + ' ducks left.';
+    if(left < 2) note += ' Add more names to race again.';
+  }
+  $('#removedNote').textContent = note;
+  $('#againBtn').disabled = raceNames().length < 2;
+}
 
 /* ---------------- drawing: duck ---------------- */
 function rr(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
@@ -988,20 +1034,67 @@ const Snd = {
     if(!this.water) return; const {src, g} = this.water, t = this.ctx.currentTime;
     g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0.0001, t, 0.3); src.stop(t + 1.5); this.water = null;
   },
-  startMusic(){
-    if(!this.ctx || !S.music || this.musTimer) return;
-    const c = this.ctx, bpm = 150, step = 60/bpm/2;
+  /* ---- cute, upbeat farm tune (original): boom-chick bass, banjo plucks,
+         a whistled melody, clip-clop woodblock and a shaker ---- */
+  pluck(f, t0, dur, vol, dest){
+    const c = this.ctx, g = c.createGain(), lp = c.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.setValueAtTime(4200, t0); lp.frequency.exponentialRampToValueAtTime(900, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    for(const [type, mul, v] of [['triangle',1,1],['square',2,0.25],['sawtooth',1.003,0.2]]){
+      const o = c.createOscillator(), og = c.createGain(); o.type = type; o.frequency.value = f*mul; og.gain.value = v;
+      o.connect(og); og.connect(lp); o.start(t0); o.stop(t0 + dur + 0.05);
+    }
+    lp.connect(g); g.connect(dest);
+  },
+  whistle(f, t0, dur, vol, dest){
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f*0.97, t0); o.frequency.exponentialRampToValueAtTime(f, t0 + 0.04);
+    lfo.frequency.value = 6; lg.gain.value = f*0.012; lfo.connect(lg); lg.connect(o.frequency);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.03);
+    g.gain.setValueAtTime(vol, t0 + dur*0.7); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(dest); o.start(t0); lfo.start(t0); o.stop(t0 + dur + 0.05); lfo.stop(t0 + dur + 0.05);
+  },
+  clop(f, t0, vol, dest){
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f, t0); o.frequency.exponentialRampToValueAtTime(f*0.6, t0 + 0.05);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.07);
+    o.connect(g); g.connect(dest); o.start(t0); o.stop(t0 + 0.1);
+  },
+  shake(t0, vol, dest){
+    const c = this.ctx, src = c.createBufferSource(), hp = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = this.white; hp.type = 'highpass'; hp.frequency.value = 6500;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.05);
+    src.connect(hp); hp.connect(g); g.connect(dest); src.start(t0, Math.random()*1.5, 0.08);
+  },
+  startMusic(force){
+    if(!this.ctx || this.musTimer || (!S.music && !force)) return;
+    const c = this.ctx, step = 60/168/2, out = this.musG;          // 168 bpm, 8th-note steps
     const mf = m => 440*Math.pow(2, (m-69)/12);
-    const prog = [[48,52,55],[43,47,50],[45,48,52],[41,45,48]];   // C G Am F
-    const scale = [60,62,64,67,69,72,74,76,79];
-    const mel = []; for(let i=0;i<32;i++){ mel.push(rand() < (i%2 ? 0.45 : 0.85) ? scale[Math.floor(rand()*scale.length)] : 0); }
-    let n = 0, next = c.currentTime + 0.05;
+    // chord per bar: [bass root, bass fifth, chord tones]
+    const G = [43,50,[67,71,74]], C = [48,55,[64,67,72]], D = [50,45,[66,69,74]];
+    const bars = [G,C,G,D, G,C,D,G];
+    const mel = [                                                 // 8 steps per bar, 0 = rest
+      67,71,74,71, 72,71,69,67,   64,67,72,67, 76,74,72,0,
+      71,74,79,74, 71,69,67,69,   66,69,74,72, 69,66,62,0,
+      67,71,74,71, 72,71,69,67,   72,76,79,76, 74,72,71,72,
+      74,78,74,72, 69,66,62,66,   67,0,71,0,   67,0,0,0
+    ];
+    let n = 0, next = c.currentTime + 0.06;
     const tick = () => {
-      while(next < c.currentTime + 0.2){
-        const bar = Math.floor(n/8) % 4, b = n % 8, ch = prog[bar];
-        if(b % 2 === 0) this.tone(mf(ch[0] - 12 + (b===4||b===0 ? 0 : 7)), next, step*0.9, 'triangle', 0.35, this.musG);
-        else ch.forEach(m => this.tone(mf(m + 12), next, step*0.5, 'square', 0.045, this.musG));
-        const m = mel[n % 32]; if(m) this.tone(mf(m + 12), next, step*0.85, 'square', 0.06, this.musG);
+      while(next < c.currentTime + 0.25){
+        const bi = Math.floor(n/8) % 8, b = n % 8, pass = Math.floor(n/64) % 2, ch = bars[bi];
+        // boom-chick
+        if(b === 0 || b === 4) this.pluck(mf(b === 0 ? ch[0] : ch[1]), next, 0.28, 0.32, out);
+        if(b === 2 || b === 6){ ch[2].forEach(m=>this.pluck(mf(m), next, 0.12, 0.05, out)); this.clop(b === 2 ? 1100 : 850, next, 0.12, out); }
+        this.shake(next, b % 2 ? 0.05 : 0.025, out);
+        // melody: banjo first time round, banjo + whistle an octave up the second time
+        const m = mel[n % 64];
+        if(m){
+          this.pluck(mf(m), next, 0.22, 0.16, out);
+          if(pass === 1) this.whistle(mf(m + 12), next, step*0.95, 0.05, out);
+        }
+        // a happy little "boing" at the start of each phrase
+        if(n % 32 === 0) this.tone(mf(79), next, 0.25, 'sine', 0.06, out, mf(91));
         next += step; n++;
       }
     };
@@ -1042,12 +1135,37 @@ $$('.seg').forEach(seg=>{
   const key = seg.dataset.key;
   seg.addEventListener('click', e=>{
     const b = e.target.closest('button'); if(!b) return;
-    S[key] = key === 'duration' ? Number(b.dataset.v) : b.dataset.v;
+    if(key === 'duration'){
+      if(b.dataset.v === 'custom'){ S.durCustom = true; updateDur(); const i = $('#durIn'); i.focus(); i.select(); }
+      else { S.durCustom = false; S.duration = Number(b.dataset.v); updateDur(); }
+      save(); return;
+    }
+    S[key] = b.dataset.v;
     setSeg(key); save();
     if(key === 'colors') ducks.forEach((d,i)=>d.col = duckColors(i));
   });
-  setSeg(key);
+  if(key !== 'duration') setSeg(key);
 });
+
+/* race length: presets or your own number of seconds */
+const PRESETS = [10,20,30,45,60,90];
+if(!PRESETS.includes(S.duration)) S.durCustom = true;
+function fmtDur(n){ const m = Math.floor(n/60), s = n%60; return m ? m + ' min' + (s ? ' ' + s + ' sec' : '') : s + ' sec'; }
+function updateDur(){
+  $$('.seg[data-key="duration"] button').forEach(b=>b.classList.toggle('on',
+    S.durCustom ? b.dataset.v === 'custom' : String(S.duration) === b.dataset.v));
+  $('#customDur').classList.toggle('hidden', !S.durCustom);
+  if(document.activeElement !== $('#durIn')) $('#durIn').value = S.duration;
+  $('#durHint').textContent = S.durCustom ? '= ' + fmtDur(S.duration) + ' (5 to 600)' : '(5 to 600)';
+}
+$('#durIn').addEventListener('input', e=>{
+  const n = parseInt(e.target.value, 10);
+  if(n >= 5 && n <= 600){ S.duration = n; save(); updateDur(); }
+});
+$('#durIn').addEventListener('change', e=>{
+  S.duration = clamp(parseInt(e.target.value, 10) || 20, 5, 600); e.target.value = S.duration; save(); updateDur();
+});
+updateDur();
 
 function updateWinners(){
   const n = Math.max(2, raceNames().length);
@@ -1090,7 +1208,13 @@ $('#dedupeBtn').onclick = ()=>{
   for(const n of parseNames(S.names)){ const k = n.toLowerCase(); if(!seen.has(k)){ seen.add(k); out.push(n); } }
   setNames(out);
 };
-$('#clearBtn').onclick = ()=>{ if(!S.names.trim() || confirm('Clear all names?')) setNames([]); };
+let clearArmed = 0;
+$('#clearBtn').onclick = ()=>{
+  const b = $('#clearBtn');
+  if(!S.names.trim() || clearArmed){ clearTimeout(clearArmed); clearArmed = 0; b.textContent = 'Clear'; setNames([]); return; }
+  b.textContent = 'Click again to clear';
+  clearArmed = setTimeout(()=>{ clearArmed = 0; b.textContent = 'Clear'; }, 3000);
+};
 $('#quickBtn').onclick = ()=>{
   const n = clamp(parseInt($('#quickN').value, 10) || 20, 2, MAX_DUCKS);
   $('#quickN').value = n;
@@ -1121,6 +1245,14 @@ $('#fsBtnFoot').onclick = toggleFS;
 $$('.fs-btn').forEach(b=>b.addEventListener('click', toggleFS));
 $('#stopBtn').onclick = stopRace;
 $('#againBtn').onclick = startRace;
+$('#removeBtn').onclick = ()=>{ race && race.removal ? putBackWinners() : removeWinners(); };
+function updatePreviewBtn(){ $('#previewBtn').textContent = Snd.musTimer ? 'Stop preview' : 'Preview music'; }
+$('#previewBtn').onclick = ()=>{
+  Snd.init();
+  if(Snd.musTimer) Snd.stopMusic(); else Snd.startMusic(true);
+  updatePreviewBtn();
+};
+$('#optMusic').addEventListener('change', ()=>{ if(!S.music){ Snd.stopMusic(); updatePreviewBtn(); } });
 $('#toSettingsBtn').onclick = stopRace;
 function updateMuteIcon(){ $('#muteBtn').innerHTML = Snd.muted ? ICON.sndOff : ICON.sndOn; }
 $('#muteBtn').onclick = ()=>{ Snd.setMuted(!Snd.muted); updateMuteIcon(); };
