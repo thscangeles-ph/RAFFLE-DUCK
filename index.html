@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1e88e5">
 <title>Raffle Duck Race</title>
+<meta name="claude:search" content="A raffle duck race game for up to 100 names that picks random winners. Enter names, choose race length and number of winners, then watch cartoon ducks, horses, pigs, chickens, turtles or snails race to a checkered finish line in full screen, on a river, racetrack, farm, beach or garden. Also known as a duck derby, horse race game, random name picker or prize draw.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
@@ -81,6 +82,7 @@
   .btn.green{background:linear-gradient(#6fdc6a,var(--green))}
   .btn.orange{background:linear-gradient(#ffbd52,var(--orange))}
   .btn.red{background:linear-gradient(#ff7676,var(--red))}
+  .btn.purple{background:linear-gradient(#b48cff,#7c4dff)}
   .btn.file{cursor:pointer}
   .btn svg{width:22px;height:22px;fill:currentColor;filter:drop-shadow(0 2px 0 rgba(0,0,0,.3))}
 
@@ -94,6 +96,18 @@
   .seg button{appearance:none;cursor:pointer;border:4px solid var(--ink);background:#fff;color:var(--ink);font-weight:800;font-size:17px;padding:8px 16px;border-radius:14px;box-shadow:0 4px 0 var(--ink)}
   .seg button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
   .seg button.on{background:var(--yellow)}
+  .custom-dur{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-weight:800;background:#fff6c4;border:3px dashed var(--orange-d);border-radius:14px;padding:8px 12px}
+  .custom-dur input{width:110px;font-size:20px}
+  .custom-dur small{font-weight:700;opacity:.7}
+  .check-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+  .check-row .check{margin:0}
+  .racers{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+  .racers button{appearance:none;cursor:pointer;border:4px solid var(--ink);background:#fff;border-radius:16px;box-shadow:0 4px 0 var(--ink);padding:6px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:1px;font-family:inherit;color:var(--ink)}
+  .racers button.on{background:var(--yellow)}
+  .racers button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+  .racers canvas{width:100%;max-width:126px;aspect-ratio:18/13;height:auto}
+  .racers b{font-size:17px;font-weight:900}
+  .racers small{font-size:12px;font-weight:700;opacity:.7}
   .stepper{display:inline-flex;align-items:center;border:4px solid var(--ink);border-radius:16px;overflow:hidden;box-shadow:0 4px 0 var(--ink);background:#fff}
   .stepper button{appearance:none;border:none;background:var(--blue);color:#fff;font-size:28px;font-weight:900;width:52px;height:50px;cursor:pointer}
   .stepper button:active{filter:brightness(.85)}
@@ -115,7 +129,7 @@
   .foot-note{width:100%;text-align:center;font-size:13px;font-weight:700;opacity:.65;margin:-4px 0 0}
 
   /* ---------- results ---------- */
-  .result-card{width:min(620px,100%);text-align:center;padding:0 0 18px;overflow:auto}
+  .result-card{width:min(700px,100%);text-align:center;padding:0 0 18px;overflow:auto}
   .ribbon{background:linear-gradient(#ffdf5e,var(--yellow));border-bottom:5px solid var(--ink);font-size:clamp(34px,7vw,58px);font-weight:900;letter-spacing:3px;color:#fff;padding:10px;
           text-shadow:0 4px 0 var(--ink),3px 0 0 var(--ink),-3px 0 0 var(--ink),0 -3px 0 var(--ink),3px 3px 0 var(--ink),-3px 3px 0 var(--ink)}
   #winDuck{width:200px;height:150px;margin:8px auto 0;display:block}
@@ -132,6 +146,7 @@
   details summary{cursor:pointer;font-weight:800}
   details ol{max-height:28vh;overflow:auto;margin:6px 0;padding-left:34px;font-weight:700;columns:2;column-gap:28px}
   #removedNote{padding:0 18px}
+  .result-card .row{padding:0 16px}
 
   /* ---------- HUD ---------- */
   #hud{position:fixed;inset:0;pointer-events:none;z-index:20}
@@ -195,16 +210,16 @@
 <div id="settings" class="overlay show">
   <div class="card">
     <div class="card-head">
-      <canvas id="logoDuck" width="168" height="126"></canvas>
+      <canvas id="logoDuck" width="168" height="126" aria-hidden="true"></canvas>
       <div class="titles">
-        <h1>Duck Race</h1>
-        <p>Raffle edition &middot; up to 100 ducks</p>
+        <h1 id="appTitle">Duck Race</h1>
+        <p id="appSub">Raffle edition &middot; up to 100 ducks</p>
       </div>
       <button class="icon-btn fs-btn" title="Full screen (F)"></button>
     </div>
 
     <div class="tabs" role="tablist">
-      <button class="tab active" data-tab="ducks"><span class="n">1</span>Ducks</button>
+      <button class="tab active" data-tab="ducks"><span class="n">1</span><span id="tab1Lbl">Ducks</span></button>
       <button class="tab" data-tab="race"><span class="n">2</span>Race</button>
       <button class="tab" data-tab="extras"><span class="n">3</span><span class="long">Sound &amp; Display</span><span class="short">Extras</span></button>
     </div>
@@ -226,7 +241,7 @@
           <button class="btn red sm" id="clearBtn">Clear</button>
         </div>
         <div class="row quick">
-          <span>No names? Race numbered ducks:</span>
+          <span id="quickLbl">No names? Race numbered ducks:</span>
           <input type="number" id="quickN" min="2" max="100" value="20" aria-label="Number of ducks">
           <button class="btn orange sm" id="quickBtn">Fill 1 to N</button>
         </div>
@@ -239,10 +254,20 @@
       <!-- 2. Race -->
       <section class="pane" id="pane-race">
         <div class="field">
+          <div class="lbl">Choose your racers</div>
+          <div class="racers" id="racerPick"></div>
+        </div>
+        <div class="field">
           <div class="lbl">Race length</div>
           <div class="seg" data-key="duration">
             <button data-v="10">10 sec</button><button data-v="20">20 sec</button><button data-v="30">30 sec</button>
             <button data-v="45">45 sec</button><button data-v="60">1 min</button><button data-v="90">1&frac12; min</button>
+            <button data-v="custom">Custom&hellip;</button>
+          </div>
+          <div class="custom-dur hidden" id="customDur">
+            <label for="durIn">Your own length:</label>
+            <input type="number" id="durIn" min="5" max="600" step="1" inputmode="numeric">
+            <span>seconds</span> <small id="durHint">(5 to 600)</small>
           </div>
         </div>
         <div class="field">
@@ -252,7 +277,7 @@
         </div>
         <div class="field">
           <label class="check"><input type="checkbox" id="optRemove"><span class="tick"></span>
-            <span>Remove winners from the list after each race <small>(for several raffle draws)</small></span></label>
+            <span>Remove winners from the list automatically <small>(you can also do it by hand on the winner screen)</small></span></label>
         </div>
         <div class="field">
           <div class="lbl">Duck colours</div>
@@ -272,13 +297,14 @@
         </div>
         <div class="field">
           <label class="check"><input type="checkbox" id="optSfx"><span class="tick"></span><span>Sound effects <small>(quacks, countdown, cheers)</small></span></label>
-          <label class="check"><input type="checkbox" id="optMusic"><span class="tick"></span><span>Race music</span></label>
+          <div class="check-row"><label class="check"><input type="checkbox" id="optMusic"><span class="tick"></span><span>Race music <small>(cute farm tune)</small></span></label>
+          <button class="btn blue sm" id="previewBtn">Preview music</button></div>
           <label class="check"><input type="checkbox" id="optBoard"><span class="tick"></span><span>Live leaderboard</span></label>
           <label class="check"><input type="checkbox" id="optFS"><span class="tick"></span><span>Go full screen when the race starts</span></label>
         </div>
         <div class="field">
-          <div class="lbl">Names on ducks</div>
-          <div class="seg" data-key="labels"><button data-v="all">All ducks</button><button data-v="top">Top 10 only</button><button data-v="off">Numbers only</button></div>
+          <div class="lbl" id="namesOnLbl">Names on ducks</div>
+          <div class="seg" data-key="labels"><button data-v="all" id="allLbl">All ducks</button><button data-v="top">Top 10 only</button><button data-v="off">Numbers only</button></div>
         </div>
       </section>
     </div>
@@ -302,8 +328,9 @@
     <details id="allRes"><summary>Full finishing order</summary><ol id="allList"></ol></details>
     <div class="row center wrap">
       <button class="btn green" id="againBtn">Race Again</button>
+      <button class="btn red" id="removeBtn">Remove winner from list</button>
       <button class="btn blue" id="copyBtn">Copy results</button>
-      <button class="btn orange" id="toSettingsBtn">Settings</button>
+      <button class="btn purple" id="toSettingsBtn">Settings</button>
     </div>
     <p class="hint" id="removedNote"></p>
   </div>
@@ -330,7 +357,7 @@ const ICON = {
 
 /* ---------------- settings & storage ---------------- */
 const DEFAULTS = {
-  names:'', duration:20, winners:1, removeWinners:false, colors:'classic', scene:'day',
+  names:'', racer:'duck', duration:20, durCustom:false, winners:1, removeWinners:false, colors:'classic', scene:'day',
   sfx:true, music:true, board:true, autoFS:true, labels:'all', title:'', history:[]
 };
 let S = loadSettings();
@@ -395,7 +422,7 @@ function duckColors(i){
 function buildField(names){
   if(!names.length) names = Array.from({length:8}, (_,i)=>'');
   ducks = names.map((name,i)=>({
-    name, num:i+1, col:duckColors(i), phase:rand()*Math.PI*2, x:0, x0:0, y:0,
+    name, num:i+1, col:racerColors(i), phase:rand()*Math.PI*2, x:0, x0:0, y:0,
     T:0, tab:null, rank:-1, finished:false, over:0.1, flap:rand()*6
   }));
   layout();
@@ -408,8 +435,8 @@ function layout(){
   const rows = Math.min(N, Math.max(1, Math.floor(avail/24)));
   const spacing = avail/rows;
   let s = rows === N ? Math.min(spacing*1.25, 130) : Math.min(spacing*2.05, 110);
-  s = Math.max(28, Math.min(s, W*0.13));
-  const top = G.waterTop + s*0.62, bot = G.waterBot - s*0.12;
+  s = Math.max(28, Math.min(s*(racer().size || 1), W*0.13));
+  const top = G.waterTop + s*racer().h, bot = G.waterBot - s*0.12;
   const gap = rows > 1 ? Math.min((bot-top)/(rows-1), s*1.4) : 0;
   const first = (top+bot)/2 - gap*(rows-1)/2;
   const cols = Math.ceil(N/rows);
@@ -452,7 +479,7 @@ function sampleTab(tab,u){
 function startRace(){
   const names = raceNames();
   if(names.length < 2){ flashWarn('Add at least 2 names to race.'); switchTab('ducks'); return; }
-  Snd.init();
+  Snd.init(); Snd.stopMusic(); updatePreviewBtn();
   if(S.autoFS && !isFS()) enterFS();
   hideResults();
   $('#settings').classList.remove('show');
@@ -475,7 +502,7 @@ function startRace(){
     const vEnd = (L - d.x0) * (d.tab[d.tab.length-1]-d.tab[d.tab.length-2]) * (d.tab.length-1) / d.T;
     d.over = Math.min(0.15, vEnd*0.9) * (1 - 0.6*r/N);
   });
-  race = { t:0, cd:3, L, D, order, nW, finishCount:0, resultsShown:false, lastBoard:0, lastQuack:0,
+  race = { namesText:S.names, removal:null, t:0, cd:3, L, D, order, nW, finishCount:0, resultsShown:false, lastBoard:0, lastQuack:0,
            calls:{off:false, half:false, final:false}, cdShown:-1, photo: N>1 && (ducks[order[1]].T - ducks[order[0]].T) < 0.25 };
   cam = camStart;
   $('#hudTitle').textContent = S.title || '';
@@ -531,8 +558,8 @@ function updateRace(dt){
       d.x = L + d.over*(1 - Math.exp(-(rt - d.T)/0.9));
       if(!d.finished){
         d.finished = true; r.finishCount++;
-        if(d.rank === 0){ Snd.cheer(); Snd.quack(1.1); }
-        else if(d.rank < r.nW) Snd.quack(0.9 + rand()*0.3);
+        if(d.rank === 0){ Snd.cheer(); Snd.call(1.1); }
+        else if(d.rank < r.nW) Snd.call(0.9 + rand()*0.3);
       }
     }
     if(d.x > leader) leader = d.x;
@@ -550,7 +577,12 @@ function updateRace(dt){
   if(!r.calls.final && leader > L - 1.0){ r.calls.final = true; callout(r.photo ? "It's neck and neck!" : 'Final stretch!'); }
 
   // random quacks
-  if(rt - r.lastQuack > 0.7 + rand()*1.8 && rt < ducks[r.order[0]].T){ r.lastQuack = rt; Snd.quack(0.8 + rand()*0.6, 0.35); }
+  if(rt - r.lastQuack > 0.7 + rand()*1.8 && rt < ducks[r.order[0]].T){ r.lastQuack = rt; Snd.call(0.8 + rand()*0.6, 0.35); }
+  // hoof beats for the horses
+  if(S.racer === 'horse' && rt < ducks[r.order[0]].T + 1.5){
+    r.clop = (r.clop || 0) - dt;
+    if(r.clop <= 0){ r.clop = 0.05 + rand()*0.07; Snd.hoof(); }
+  }
 
   // leaderboard
   if(S.board && r.t - r.lastBoard > 0.2){ r.lastBoard = r.t; renderBoard(); }
@@ -574,7 +606,7 @@ function renderBoard(){
   $('#board').innerHTML = '<div class="bh">Leaders</div>' + top.map((d,i)=>
     `<li><b>${i+1}</b><span>${esc(label(d))}</span></li>`).join('');
 }
-function label(d){ return d.name ? d.name : 'Duck '+d.num; }
+function label(d){ return d.name ? d.name : racer().name + ' ' + d.num; }
 function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 /* ---------------- results ---------------- */
@@ -585,10 +617,11 @@ function showResults(){
   const ranked = r.order.map(i=>ducks[i]);
   const win = ranked[0];
   $('#winName').textContent = label(win);
-  $('#winNum').textContent = 'Duck #' + win.num;
+  $('#winNum').textContent = racer().name + ' #' + win.num;
   const wc = $('#winDuck').getContext('2d');
   wc.clearRect(0,0,400,300);
-  drawDuck(wc, 330, 230, 280, win.col, 0, win.num, false);
+  const RC = racer(), ws = Math.min(280, (RC.water ? 220 : 265)/RC.h);
+  drawRacer(wc, S.racer, 200 + ws/2, RC.water ? 235 : 285, ws, win.col, 0, win.num, false);
   const medal = i => i===0?'g':i===1?'s':i===2?'b':'';
   const ord = n => n + (n===1?'st':n===2?'nd':n===3?'rd':'th');
   $('#places').innerHTML = r.nW > 1 ? ranked.slice(0, r.nW).map((d,i)=>
@@ -605,22 +638,52 @@ function showResults(){
   const stamp = new Date().toLocaleString();
   winners.forEach((d,i)=>S.history.push({name:label(d), place:i+1, at:stamp}));
   if(S.history.length > 200) S.history = S.history.slice(-200);
-  let note = '';
-  if(S.removeWinners){
-    const all = parseNames(S.names);
-    const removeIdx = new Set(winners.filter(d=>d.name).map(d=>d.num-1));
-    const left = all.filter((_,i)=>!removeIdx.has(i));
-    S.names = left.join('\n'); $('#names').value = S.names; updateCount();
-    note = (winners.length===1 ? 'The winner has' : 'The winners have') + ' been removed from the list. ' + Math.min(left.length,MAX_DUCKS) + ' ducks left.';
-    if(left.length < 2) note += ' Add more names to race again.';
-  }
-  $('#removedNote').textContent = note;
-  $('#againBtn').disabled = raceNames().length < 2;
+  if(S.removeWinners) removeWinners();
+  updateRemoveUI();
   save();
   $('#results').classList.add('show');
   startConfetti();
 }
 function hideResults(){ $('#results').classList.remove('show'); }
+
+/* remove the picked name(s) from the list, or put them back */
+function raceWinners(){ return race.order.slice(0, race.nW).map(i=>ducks[i]); }
+function setNamesText(text){ S.names = text; namesEl.value = text; updateCount(); save(); }
+function removeWinners(){
+  if(!race || race.removal) return;
+  const before = S.names, winners = raceWinners();
+  let all = parseNames(before);
+  if(before === race.namesText){
+    const idx = new Set(winners.map(d=>d.num-1));
+    all = all.filter((_,i)=>!idx.has(i));
+  } else {
+    for(const d of winners){ const k = all.indexOf(d.name); if(k >= 0) all.splice(k,1); }
+  }
+  setNamesText(all.join('\n'));
+  race.removal = { before, after:S.names };
+  updateRemoveUI();
+}
+function putBackWinners(){
+  if(!race || !race.removal) return;
+  const r = race.removal;
+  setNamesText(S.names === r.after ? r.before : parseNames(S.names).concat(raceWinners().map(d=>d.name)).join('\n'));
+  race.removal = null;
+  updateRemoveUI();
+}
+function updateRemoveUI(){
+  if(!race) return;
+  const many = race.nW > 1, removed = !!race.removal, left = parseNames(S.names).length;
+  const b = $('#removeBtn');
+  b.textContent = removed ? 'Put back in list' : (many ? 'Remove winners from list' : 'Remove winner from list');
+  b.className = 'btn ' + (removed ? 'orange' : 'red');
+  let note = '';
+  if(removed){
+    note = (many ? 'The winners have' : 'The winner has') + ' been removed from the list. ' + Math.min(left, MAX_DUCKS) + ' ' + racer().plural.toLowerCase() + ' left.';
+    if(left < 2) note += ' Add more names to race again.';
+  }
+  $('#removedNote').textContent = note;
+  $('#againBtn').disabled = raceNames().length < 2;
+}
 
 /* ---------------- drawing: duck ---------------- */
 function rr(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
@@ -694,6 +757,257 @@ function drawDuck(c, x, y, s, col, t, num, moving){
   c.restore();
 }
 
+/* ---------------- racers: horse, pig, chicken, turtle, snail ---------------- */
+const RACERS = {
+  duck:    { name:'Duck',    plural:'Ducks',    place:'River',     h:0.62, lx:-0.26, size:1,    water:true },
+  horse:   { name:'Horse',   plural:'Horses',   place:'Racetrack', h:0.97, lx:-0.36, size:1.05 },
+  pig:     { name:'Pig',     plural:'Pigs',     place:'Muddy pen', h:0.6,  lx:-0.36, size:1.1 },
+  chicken: { name:'Chicken', plural:'Chickens', place:'Farmyard',  h:0.79, lx:-0.32, size:1 },
+  turtle:  { name:'Turtle',  plural:'Turtles',  place:'Beach',     h:0.44, lx:-0.46, size:1.3 },
+  snail:   { name:'Snail',   plural:'Snails',   place:'Garden',    h:0.56, lx:-0.5,  size:1.2 }
+};
+function racer(){ return RACERS[S.racer] || RACERS.duck; }
+
+function racerColors(i, type = S.racer){
+  const rb = S.colors === 'rainbow', h = (i*137.508) % 360;
+  const hsl = (l, sat = 85) => `hsl(${h},${sat}%,${l}%)`;
+  switch(type){
+    case 'horse': {
+      const coats = [['#8b4a1f','#b0683a','#5e2f12','#24150c'], ['#b8662a','#d98b4c','#7d3f13','#6a2f0d'],
+                     ['#3b2a22','#5c463a','#1f1510','#120c08'], ['#e5bd6a','#f5dc9e','#b98d3c','#fff4d8'],
+                     ['#a7a7ad','#cfcfd4','#76767d','#4b4b52'], ['#f3efe6','#ffffff','#cfc6b5','#d9d2c4']];
+      const c = rb ? [hsl(52,70), hsl(70,75), hsl(36,65), hsl(25,60)] : coats[i % coats.length];
+      return { body:c[0], light:c[1], shade:c[2], mane:c[3],
+               silk:`hsl(${(i*97+40)%360},85%,52%)`, silk2:`hsl(${(i*97+220)%360},85%,62%)` };
+    }
+    case 'pig':
+      return rb ? { body:hsl(76,80), light:hsl(88,90), shade:hsl(60,70), beak:hsl(48,70) }
+                : { body:'#ffb6c8', light:'#ffdce6', shade:'#ec8aa6', beak:'#d9607f', spot: i % 4 === 3 ? '#8a5a4a' : null };
+    case 'chicken':
+      return rb ? { body:hsl(70), light:hsl(86), shade:hsl(48,70) }
+                : (i % 3 === 2 ? { body:'#d07a3c', light:'#eea064', shade:'#94501f' } : { body:'#ffffff', light:'#ffffff', shade:'#d8d1c3' });
+    case 'turtle': {
+      const sh = [['#4f9a3a','#86cc62','#2f6b22'], ['#8a5a2b','#bb8650','#5e3a17'], ['#3f8f7a','#6cc0a6','#276353']][i % 3];
+      const c = rb ? [hsl(52,70), hsl(72,80), hsl(34,65)] : sh;
+      return { body:c[0], light:c[1], shade:c[2], skin:'#9ad66f', skinShade:'#5fa043' };
+    }
+    case 'snail': {
+      const hh = rb ? h : 18 + (i*23) % 32;
+      return { body:`hsl(${hh},75%,58%)`, light:`hsl(${hh},90%,78%)`, shade:`hsl(${hh},65%,36%)`, skin:'#ead6ae', skinShade:'#c6a676' };
+    }
+    default: return duckColors(i);
+  }
+}
+
+function ellipse(c, x, y, rx, ry, rot = 0){ c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, Math.PI*2); }
+function eye(c, x, y, r){
+  c.fillStyle = '#1b1b1b'; ellipse(c, x, y, r, r); c.fill();
+  c.fillStyle = '#fff'; ellipse(c, x + r*0.3, y - r*0.3, r*0.38, r*0.38); c.fill();
+}
+function shadow(c, s, rx){ c.fillStyle = 'rgba(0,0,0,.2)'; ellipse(c, 0, 0, s*rx, s*0.05); c.fill(); }
+function vgrad(c, y0, y1, col){
+  const g = c.createLinearGradient(0, y0, 0, y1);
+  g.addColorStop(0, col.light); g.addColorStop(0.5, col.body); g.addColorStop(1, col.shade); return g;
+}
+function badge(c, cx, cy, s, num){
+  if(num == null) return;
+  const r = Math.max(8, s*0.12);
+  c.fillStyle = '#fff'; c.strokeStyle = '#17325c'; c.lineWidth = Math.max(1.5, r*0.18);
+  ellipse(c, cx, cy, r, r); c.fill(); c.stroke();
+  c.fillStyle = '#17325c'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.font = `800 ${Math.round(r*(num > 99 ? 0.95 : 1.15))}px ${fontCache || FONT()}`;
+  c.fillText(num, cx, cy + r*0.06);
+}
+
+/* every racer: (x,y) = its front at ground level, s = its length, facing right */
+function drawRacer(c, type, x, y, s, col, t, num, moving){
+  switch(type){
+    case 'horse':   return drawHorse(c, x, y, s, col, t, num, moving);
+    case 'pig':     return drawPig(c, x, y, s, col, t, num, moving);
+    case 'chicken': return drawChicken(c, x, y, s, col, t, num, moving);
+    case 'turtle':  return drawTurtle(c, x, y, s, col, t, num, moving);
+    case 'snail':   return drawSnail(c, x, y, s, col, t, num, moving);
+    default:        return drawDuck(c, x, y, s, col, t, num, moving);
+  }
+}
+
+function drawHorse(c, x, y, s, col, t, num, moving){
+  c.save(); c.translate(x - s*0.5, y);
+  const g = moving ? t*11 : t*0.8;
+  shadow(c, s, 0.4);
+  c.translate(0, -(moving ? Math.abs(Math.sin(g))*s*0.035 : Math.sin(t*2)*s*0.006));
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  const leg = (hx, ph, front, color) => {
+    const a = moving ? Math.sin(g + ph)*0.6 : Math.sin(ph)*0.04;
+    const bend = moving ? Math.max(0, Math.sin(g + ph + 1.4))*0.9*(front ? -1 : 1) : 0;
+    const L = s*0.2, hy = -s*0.42;
+    const kx = hx + Math.sin(a)*L, ky = hy + Math.cos(a)*L;
+    const fx = kx + Math.sin(a + bend)*L, fy = ky + Math.cos(a + bend)*L;
+    c.strokeStyle = color; c.lineWidth = Math.max(2, s*0.055);
+    c.beginPath(); c.moveTo(hx, hy); c.lineTo(kx, ky); c.lineTo(fx, fy); c.stroke();
+    c.fillStyle = '#2a2018'; ellipse(c, fx, fy, s*0.032, s*0.022); c.fill();
+  };
+  leg(s*0.14, 0, true, col.shade); leg(-s*0.18, 2.4, false, col.shade);       // far legs
+  const w = Math.sin(t*7)*s*0.04;                                              // tail
+  c.strokeStyle = col.mane; c.lineWidth = Math.max(2, s*0.06);
+  c.beginPath(); c.moveTo(-s*0.28, -s*0.55); c.quadraticCurveTo(-s*0.44, -s*0.58 + w, -s*0.47, -s*0.34 + w); c.stroke();
+  c.fillStyle = vgrad(c, -s*0.66, -s*0.36, col); c.strokeStyle = col.shade; c.lineWidth = Math.max(1, s*0.015);
+  ellipse(c, 0, -s*0.51, s*0.31, s*0.15); c.fill(); c.stroke();               // body
+  c.fillStyle = col.body;                                                       // neck
+  c.beginPath(); c.moveTo(s*0.16, -s*0.6); c.lineTo(s*0.29, -s*0.84); c.lineTo(s*0.4, -s*0.79); c.lineTo(s*0.3, -s*0.47); c.closePath(); c.fill();
+  c.save(); c.translate(s*0.4, -s*0.8); c.rotate(0.6);                         // head
+  ellipse(c, s*0.05, 0, s*0.13, s*0.065); c.fill(); c.stroke();
+  c.fillStyle = col.shade; ellipse(c, s*0.15, s*0.005, s*0.04, s*0.05); c.fill();
+  c.restore();
+  c.fillStyle = col.body;                                                       // ear
+  c.beginPath(); c.moveTo(s*0.3, -s*0.85); c.lineTo(s*0.32, -s*0.95); c.lineTo(s*0.36, -s*0.86); c.closePath(); c.fill();
+  c.strokeStyle = col.mane; c.lineWidth = Math.max(2, s*0.045);               // mane
+  c.beginPath(); c.moveTo(s*0.31, -s*0.87); c.quadraticCurveTo(s*0.24, -s*0.75, s*0.16, -s*0.6); c.stroke();
+  eye(c, s*0.4, -s*0.82, s*0.022);
+  leg(s*0.2, 0.7, true, col.body); leg(-s*0.23, 3.1, false, col.body);         // near legs
+  c.fillStyle = '#fff'; c.strokeStyle = '#17325c'; c.lineWidth = Math.max(1, s*0.012);
+  rr(c, -s*0.17, -s*0.64, s*0.24, s*0.17, s*0.03); c.fill(); c.stroke();      // saddle cloth
+  c.fillStyle = col.silk;                                                       // jockey
+  c.save(); c.translate(0, -s*0.72); c.rotate(0.75); ellipse(c, 0, 0, s*0.055, s*0.1); c.fill(); c.restore();
+  c.strokeStyle = col.silk; c.lineWidth = Math.max(2, s*0.04);
+  c.beginPath(); c.moveTo(-s*0.02, -s*0.66); c.lineTo(s*0.05, -s*0.6); c.stroke();
+  c.strokeStyle = col.silk2; c.lineWidth = Math.max(1.5, s*0.03);
+  c.beginPath(); c.moveTo(s*0.05, -s*0.76); c.lineTo(s*0.2, -s*0.7); c.stroke();
+  c.fillStyle = '#f1c27d'; ellipse(c, s*0.09, -s*0.83, s*0.045, s*0.045); c.fill();
+  c.fillStyle = col.silk2; c.beginPath(); c.arc(s*0.09, -s*0.845, s*0.05, Math.PI, 0); c.fill();
+  badge(c, -s*0.05, -s*0.555, s*0.8, num);
+  c.restore();
+}
+
+function drawPig(c, x, y, s, col, t, num, moving){
+  c.save(); c.translate(x - s*0.5, y);
+  const g = moving ? t*13 : 0;
+  shadow(c, s, 0.36);
+  c.translate(0, -(moving ? Math.abs(Math.sin(g))*s*0.03 : 0));
+  c.lineCap = 'round';
+  const leg = (hx, ph, color) => {
+    const sw = moving ? Math.sin(g + ph)*s*0.06 : 0;
+    c.strokeStyle = color; c.lineWidth = Math.max(2, s*0.075);
+    c.beginPath(); c.moveTo(hx, -s*0.2); c.lineTo(hx + sw, -s*0.03); c.stroke();
+    c.fillStyle = '#7a4b45'; ellipse(c, hx + sw, -s*0.02, s*0.04, s*0.025); c.fill();
+  };
+  leg(-s*0.17, 0, col.shade); leg(s*0.13, Math.PI, col.shade);
+  c.strokeStyle = col.beak; c.lineWidth = Math.max(1.5, s*0.025);                // curly tail
+  c.beginPath(); c.arc(-s*0.39, -s*0.38, s*0.04, 0.5, 0.5 + Math.PI*1.7); c.stroke();
+  c.fillStyle = vgrad(c, -s*0.52, -s*0.1, col); c.strokeStyle = col.shade; c.lineWidth = Math.max(1, s*0.015);
+  ellipse(c, -s*0.02, -s*0.31, s*0.37, s*0.21); c.fill(); c.stroke();
+  if(col.spot){ c.fillStyle = col.spot; ellipse(c, -s*0.18, -s*0.38, s*0.08, s*0.06); c.fill(); ellipse(c, s*0.12, -s*0.22, s*0.06, s*0.045); c.fill(); }
+  c.fillStyle = col.beak;                                                         // ear
+  c.beginPath(); c.moveTo(s*0.2, -s*0.46); c.lineTo(s*0.24, -s*0.6); c.lineTo(s*0.31, -s*0.49); c.closePath(); c.fill();
+  c.fillStyle = col.body; c.strokeStyle = col.shade;
+  ellipse(c, s*0.3, -s*0.36, s*0.155, s*0.15); c.fill(); c.stroke();             // head
+  c.fillStyle = col.light; c.strokeStyle = col.beak; c.lineWidth = Math.max(1.2, s*0.018);
+  ellipse(c, s*0.45, -s*0.33, s*0.05, s*0.07); c.fill(); c.stroke();             // snout
+  c.fillStyle = col.beak; ellipse(c, s*0.46, -s*0.355, s*0.012, s*0.018); c.fill(); ellipse(c, s*0.46, -s*0.305, s*0.012, s*0.018); c.fill();
+  eye(c, s*0.35, -s*0.41, s*0.026);
+  c.fillStyle = 'rgba(255,90,120,.35)'; ellipse(c, s*0.33, -s*0.3, s*0.04, s*0.025); c.fill();
+  leg(-s*0.1, Math.PI, col.body); leg(s*0.2, 0, col.body);
+  badge(c, -s*0.06, -s*0.3, s, num);
+  c.restore();
+}
+
+function drawChicken(c, x, y, s, col, t, num, moving){
+  c.save(); c.translate(x - s*0.5, y);
+  const g = moving ? t*15 : 0;
+  shadow(c, s, 0.3);
+  c.translate(0, -(moving ? Math.abs(Math.sin(g))*s*0.04 : 0));
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  const leg = (hx, ph) => {
+    const a = moving ? Math.sin(g + ph)*0.6 : 0, L = s*0.2;
+    const fx = hx + Math.sin(a)*L, fy = -s*0.2 + Math.cos(a)*L;
+    c.strokeStyle = '#ff9800'; c.lineWidth = Math.max(1.5, s*0.03);
+    c.beginPath(); c.moveTo(hx, -s*0.2); c.lineTo(fx, fy); c.lineTo(fx + s*0.06, fy); c.moveTo(fx, fy); c.lineTo(fx - s*0.03, fy); c.stroke();
+  };
+  leg(0, 0);
+  for(const [ang, len] of [[-2.25,0.2],[-1.95,0.25],[-1.65,0.19]]){                 // tail feathers
+    c.save(); c.translate(-s*0.24, -s*0.42); c.rotate(ang + Math.sin(t*3)*0.05);
+    c.fillStyle = col.shade; ellipse(c, s*len*0.5, 0, s*len*0.5, s*0.05); c.fill(); c.restore();
+  }
+  c.fillStyle = vgrad(c, -s*0.58, -s*0.18, col); c.strokeStyle = col.shade; c.lineWidth = Math.max(1, s*0.015);
+  ellipse(c, -s*0.02, -s*0.38, s*0.27, s*0.2); c.fill(); c.stroke();               // body
+  c.fillStyle = col.body;
+  ellipse(c, s*0.16, -s*0.5, s*0.1, s*0.13); c.fill();                            // neck
+  ellipse(c, s*0.23, -s*0.62, s*0.12, s*0.115); c.fill(); c.stroke();             // head
+  c.fillStyle = '#e53935';                                                          // comb
+  for(const [cx, cy] of [[0.18,-0.73],[0.235,-0.76],[0.29,-0.73]]){ ellipse(c, s*cx, s*cy, s*0.04, s*0.045); c.fill(); }
+  ellipse(c, s*0.32, -s*0.53, s*0.025, s*0.04); c.fill();                          // wattle
+  c.fillStyle = '#ffb300';                                                          // beak
+  c.beginPath(); c.moveTo(s*0.33, -s*0.64); c.lineTo(s*0.43, -s*0.6); c.lineTo(s*0.33, -s*0.57); c.closePath(); c.fill();
+  eye(c, s*0.27, -s*0.65, s*0.024);
+  c.fillStyle = 'rgba(255,110,110,.35)'; ellipse(c, s*0.25, -s*0.57, s*0.035, s*0.022); c.fill();
+  const fl = moving ? Math.sin(t*16)*0.25 : Math.sin(t*1.5)*0.05;                  // wing
+  c.save(); c.translate(-s*0.02, -s*0.42); c.rotate(-0.15 + fl); c.fillStyle = col.shade; c.globalAlpha = 0.85;
+  ellipse(c, -s*0.05, 0, s*0.15, s*0.08); c.fill(); c.restore();
+  leg(s*0.08, Math.PI);
+  badge(c, -s*0.1, -s*0.31, s, num);
+  c.restore();
+}
+
+function drawTurtle(c, x, y, s, col, t, num, moving){
+  c.save(); c.translate(x - s*0.5, y);
+  const g = moving ? t*8 : t*0.5;
+  shadow(c, s, 0.4);
+  const skin = col.skin, sk2 = col.skinShade;
+  c.fillStyle = skin;                                                               // tail
+  c.beginPath(); c.moveTo(-s*0.33, -s*0.08); c.lineTo(-s*0.47, -s*0.04); c.lineTo(-s*0.33, -s*0.03); c.closePath(); c.fill();
+  const leg = (lx, ph, color) => { const sw = moving ? Math.sin(g + ph)*s*0.04 : 0; c.fillStyle = color; ellipse(c, lx + sw, -s*0.05, s*0.065, s*0.055); c.fill(); };
+  leg(-s*0.15, Math.PI, sk2); leg(s*0.16, 0, sk2);
+  const hb = Math.sin(g)*s*0.012;                                                   // head
+  c.fillStyle = skin; c.strokeStyle = sk2; c.lineWidth = Math.max(1, s*0.015);
+  ellipse(c, s*0.31, -s*0.12, s*0.1, s*0.06); c.fill();
+  ellipse(c, s*0.41, -s*0.18 + hb, s*0.1, s*0.085); c.fill(); c.stroke();
+  eye(c, s*0.44, -s*0.21 + hb, s*0.025);
+  c.beginPath(); c.arc(s*0.45, -s*0.16 + hb, s*0.03, 0.2, 1.4); c.stroke();
+  c.fillStyle = vgrad(c, -s*0.42, -s*0.06, col); c.strokeStyle = col.shade; c.lineWidth = Math.max(1.5, s*0.02);
+  c.beginPath(); c.moveTo(-s*0.36, -s*0.07); c.bezierCurveTo(-s*0.34, -s*0.5, s*0.3, -s*0.5, s*0.33, -s*0.07); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = col.light; c.globalAlpha = 0.5;                                    // shell pattern
+  for(const [px, py, rx, ry] of [[-0.2,-0.17,0.07,0.06],[0.17,-0.17,0.07,0.06],[-0.1,-0.3,0.07,0.05],[0.08,-0.3,0.07,0.05]]){ ellipse(c, s*px, s*py, s*rx, s*ry); c.fill(); }
+  c.globalAlpha = 1;
+  c.fillStyle = col.shade; rr(c, -s*0.38, -s*0.1, s*0.73, s*0.05, s*0.025); c.fill();
+  leg(-s*0.22, 0, skin); leg(s*0.22, Math.PI, skin);
+  badge(c, -s*0.01, -s*0.23, s, num);
+  c.restore();
+}
+
+function drawSnail(c, x, y, s, col, t, num, moving){
+  c.save(); c.translate(x - s*0.5, y);
+  const sq = moving ? Math.sin(t*7)*0.06 : Math.sin(t*1.5)*0.015;
+  shadow(c, s, 0.42);
+  const skin = col.skin, sk2 = col.skinShade;
+  c.lineCap = 'round'; c.strokeStyle = skin; c.lineWidth = Math.max(1.5, s*0.03);  // eye stalks
+  const st = Math.sin(t*2.5)*s*0.015;
+  const tips = [[s*0.33 + st, -s*0.47], [s*0.45 - st, -s*0.48]];
+  c.beginPath(); c.moveTo(s*0.36, -s*0.26); c.lineTo(tips[0][0], tips[0][1]); c.moveTo(s*0.41, -s*0.26); c.lineTo(tips[1][0], tips[1][1]); c.stroke();
+  const back = -s*0.47*(1 + sq);                                                    // body
+  const gr = c.createLinearGradient(0, -s*0.32, 0, 0); gr.addColorStop(0, skin); gr.addColorStop(1, sk2);
+  c.fillStyle = gr; c.strokeStyle = sk2; c.lineWidth = Math.max(1, s*0.015);
+  c.beginPath(); c.moveTo(back, 0); c.quadraticCurveTo(back - s*0.02, -s*0.07, back + s*0.12, -s*0.08);
+  c.lineTo(s*0.25, -s*0.1); c.quadraticCurveTo(s*0.3, -s*0.33, s*0.4, -s*0.31);
+  c.quadraticCurveTo(s*0.5, -s*0.27, s*0.47, -s*0.02); c.lineTo(s*0.44, 0); c.closePath(); c.fill(); c.stroke();
+  for(const [ex, ey] of tips){ c.fillStyle = '#fff'; ellipse(c, ex, ey, s*0.04, s*0.04); c.fill(); eye(c, ex + s*0.01, ey, s*0.02); }
+  c.strokeStyle = '#5a3a1a'; c.lineWidth = Math.max(1, s*0.012);
+  c.beginPath(); c.arc(s*0.43, -s*0.2, s*0.035, 0.3, 1.6); c.stroke();
+  c.fillStyle = 'rgba(255,110,110,.35)'; ellipse(c, s*0.4, -s*0.17, s*0.03, s*0.02); c.fill();
+  const cx = -s*0.08, cy = -s*0.3, R = s*0.23;                                      // shell
+  const rg = c.createRadialGradient(cx - R*0.3, cy - R*0.3, R*0.1, cx, cy, R);
+  rg.addColorStop(0, col.light); rg.addColorStop(0.6, col.body); rg.addColorStop(1, col.shade);
+  c.fillStyle = rg; c.strokeStyle = col.shade; c.lineWidth = Math.max(1.5, s*0.02);
+  ellipse(c, cx, cy, R, R); c.fill(); c.stroke();
+  c.beginPath();
+  for(let a = 0; a <= Math.PI*3.4; a += 0.15){
+    const r = R*0.88*(1 - a/(Math.PI*3.8)), px = cx + Math.cos(a)*r, py = cy + Math.sin(a)*r;
+    if(a === 0) c.moveTo(px, py); else c.lineTo(px, py);
+  }
+  c.lineWidth = Math.max(1.5, s*0.025); c.stroke();
+  badge(c, cx, cy, s*0.9, num);
+  c.restore();
+}
+
 /* ---------------- drawing: scene ---------------- */
 const FONT = () => getComputedStyle(document.body).fontFamily;
 let fontCache = '';
@@ -731,47 +1045,16 @@ function drawScene(t){
   // hills
   hills(P.hillFar, wt - H*0.06, H*0.05, 0.12, 2.3, 5.1);
   hills(P.hill, wt - H*0.025, H*0.04, 0.25, 3.7, 8.3);
-  // far bank
   const bankTop = wt - H*0.04;
-  ctx.fillStyle = P.bank; ctx.fillRect(0, bankTop, W, wt - bankTop + 2);
-  // trees on far bank
-  const par = 0.7, sp = 0.13;
-  const k0 = Math.floor((cam*par)/sp) - 2, k1 = k0 + Math.ceil(1/sp) + 4;
-  for(let k=k0;k<=k1;k++){
-    const wx = k*sp + hash(k)*sp*0.7, sx = (wx - cam*par)*W;
-    const ts = H*0.05*(0.7 + hash(k+9)*0.7), base = bankTop + H*0.012 + hash(k+4)*H*0.012;
-    if(hash(k+50) < 0.55){
-      ctx.fillStyle = P.trunk; ctx.fillRect(sx - ts*0.08, base - ts*0.9, ts*0.16, ts*0.9);
-      ctx.fillStyle = hash(k+7)<0.5 ? P.tree : P.tree2;
-      ctx.beginPath(); ctx.arc(sx, base - ts*1.05, ts*0.45, 0, Math.PI*2); ctx.arc(sx - ts*0.32, base - ts*0.78, ts*0.32, 0, Math.PI*2); ctx.arc(sx + ts*0.32, base - ts*0.78, ts*0.32, 0, Math.PI*2); ctx.fill();
-    } else {
-      ctx.fillStyle = P.tree2;
-      ctx.beginPath(); ctx.arc(sx, base - ts*0.15, ts*0.3, Math.PI, 0); ctx.arc(sx+ts*0.3, base - ts*0.1, ts*0.22, Math.PI, 0); ctx.fill();
-    }
-  }
-  ctx.fillStyle = P.bankEdge; ctx.fillRect(0, wt - 4, W, 6);
-  // water
-  g = ctx.createLinearGradient(0, wt, 0, wb);
-  g.addColorStop(0, P.water[0]); g.addColorStop(0.35, P.water[1]); g.addColorStop(1, P.water[2]);
-  ctx.fillStyle = g; ctx.fillRect(0, wt, W, wb - wt);
-  // waves (move with camera, drift downstream)
-  ctx.strokeStyle = P.wave; ctx.lineCap = 'round';
-  const rowH = 24;
-  for(let y = wt + 12, j = 0; y < wb; y += rowH, j++){
-    const depth = (y - wt)/(wb - wt);
-    ctx.lineWidth = 1.2 + depth*1.6;
-    const spx = 70 + depth*40;
-    const off = (((camPx - t*18) + j*29.7) % spx + spx) % spx;
-    ctx.beginPath();
-    for(let x = -off - spx; x < W + spx; x += spx){
-      const yy = y + Math.sin(t*1.5 + x*0.02 + j)*2;
-      ctx.moveTo(x, yy); ctx.quadraticCurveTo(x+spx*0.12, yy-4, x+spx*0.24, yy); ctx.quadraticCurveTo(x+spx*0.36, yy+4, x+spx*0.48, yy);
-    }
-    ctx.stroke();
-  }
-  // start line buoys
+  drawFar(P, bankTop, t);
+  drawGround(t);
+  // start line: buoys on water, a painted line on land
   const sx0 = (0 - cam)*W;
-  if(sx0 > -40 && sx0 < W + 40){
+  if(sx0 > -40 && sx0 < W + 40 && !racer().water){
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(sx0 - 3, wt, 6, wb - wt);
+    sign(sx0, bankTop - H*0.005, 'START', '#ef4444');
+  }
+  if(sx0 > -40 && sx0 < W + 40 && racer().water){
     ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(sx0, wt); ctx.lineTo(sx0, wb); ctx.stroke();
     for(let y = wt + 6, i=0; y < wb; y += 20, i++){
@@ -805,9 +1088,10 @@ function drawScene(t){
       ctx.fillText('FINISH', fx, by + bh/2 + 1);
     }
   }
-  // near bank
-  ctx.fillStyle = P.nearEdge; ctx.fillRect(0, wb - 3, W, 6);
-  ctx.fillStyle = P.near; ctx.fillRect(0, wb + 2, W, H - wb);
+  // near bank (sand on the beach)
+  const sand = S.racer === 'turtle';
+  ctx.fillStyle = sand ? tc('#d8b26c') : P.nearEdge; ctx.fillRect(0, wb - 3, W, 6);
+  ctx.fillStyle = sand ? tc('#ecd29c') : P.near; ctx.fillRect(0, wb + 2, W, H - wb);
 }
 
 function hills(color, base, amp, par, f1, f2){
@@ -830,9 +1114,195 @@ function sign(x, y, txt, color){
   ctx.fillText(txt, x, y - h/2 - 17);
 }
 
+/* ---------------- scenery for each racer ---------------- */
+const GROUNDS = {
+  horse:   { top:'#d6a06a', bot:'#a96c3d', dot:'rgba(90,50,20,.28)' },
+  pig:     { top:'#8f5e38', bot:'#5c3a20', dot:'rgba(40,20,8,.3)' },
+  chicken: { top:'#e4c27e', bot:'#c79a50', dot:'rgba(150,100,40,.5)' },
+  turtle:  { top:'#f7e1ae', bot:'#e3bd76', dot:'rgba(180,130,60,.35)' },
+  snail:   { top:'#8e6c48', bot:'#664629', dot:'rgba(200,190,175,.55)' }
+};
+/* tint a colour to suit the chosen sky (night darker, sunset warmer) */
+const tcCache = {};
+function tc(hex){
+  const k = S.scene + hex; if(tcCache[k]) return tcCache[k];
+  let r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+  if(S.scene === 'night'){ r = r*0.45 + 6; g = g*0.45 + 14; b = b*0.45 + 35; }
+  else if(S.scene === 'sunset'){ r = r*0.85 + 38; g = g*0.85 + 18; b = b*0.85 + 12; }
+  return tcCache[k] = `rgb(${r|0},${g|0},${b|0})`;
+}
+/* objects fixed in the world, drawn with a parallax factor */
+function worldLoop(par, sp, fn){
+  const k0 = Math.floor((cam*par)/sp) - 2, k1 = k0 + Math.ceil(1/sp) + 4;
+  for(let k = k0; k <= k1; k++) fn(k, (k*sp + hash(k)*sp*0.7 - cam*par)*W);
+}
+function tree(P, sx, base, ts, k){
+  if(hash(k+50) < 0.55){
+    ctx.fillStyle = P.trunk; ctx.fillRect(sx - ts*0.08, base - ts*0.9, ts*0.16, ts*0.9);
+    ctx.fillStyle = hash(k+7) < 0.5 ? P.tree : P.tree2;
+    ctx.beginPath(); ctx.arc(sx, base - ts*1.05, ts*0.45, 0, Math.PI*2); ctx.arc(sx - ts*0.32, base - ts*0.78, ts*0.32, 0, Math.PI*2); ctx.arc(sx + ts*0.32, base - ts*0.78, ts*0.32, 0, Math.PI*2); ctx.fill();
+  } else {
+    ctx.fillStyle = P.tree2;
+    ctx.beginPath(); ctx.arc(sx, base - ts*0.15, ts*0.3, Math.PI, 0); ctx.arc(sx + ts*0.3, base - ts*0.1, ts*0.22, Math.PI, 0); ctx.fill();
+  }
+}
+function barn(x, base, w){
+  const h = w*0.75;
+  ctx.fillStyle = tc('#c0392b'); ctx.fillRect(x - w/2, base - h, w, h);
+  ctx.fillStyle = tc('#7b241c');
+  ctx.beginPath(); ctx.moveTo(x - w*0.6, base - h); ctx.lineTo(x, base - h - w*0.45); ctx.lineTo(x + w*0.6, base - h); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = tc('#ffffff'); ctx.lineWidth = Math.max(1.5, w*0.04);
+  const dw = w*0.36, dh = h*0.6;
+  ctx.strokeRect(x - dw/2, base - dh, dw, dh);
+  ctx.beginPath(); ctx.moveTo(x - dw/2, base - dh); ctx.lineTo(x + dw/2, base); ctx.moveTo(x + dw/2, base - dh); ctx.lineTo(x - dw/2, base); ctx.stroke();
+  ctx.fillStyle = tc('#fff7d6'); ctx.fillRect(x - w*0.1, base - h - w*0.22, w*0.2, w*0.14);
+}
+function flowerPatch(sx, base, ts, k, t){
+  const cols = ['#ff5d8f','#ffd43b','#b46cff','#ff8a3d','#ffffff'];
+  for(let f = 0; f < 3; f++){
+    const fx = sx + (f-1)*ts*0.35 + hash(k*3+f)*ts*0.2, fh = ts*(0.45 + hash(k+f*7)*0.4);
+    if(hash(k*5+f) < 0.25){                         // mushroom
+      ctx.fillStyle = tc('#f3e6cf'); ctx.fillRect(fx - ts*0.05, base - fh*0.5, ts*0.1, fh*0.5);
+      ctx.fillStyle = tc('#e53935'); ctx.beginPath(); ctx.arc(fx, base - fh*0.5, ts*0.18, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = tc('#ffffff'); ellipse(ctx, fx - ts*0.07, base - fh*0.5 - ts*0.09, ts*0.03, ts*0.025); ctx.fill();
+      ellipse(ctx, fx + ts*0.06, base - fh*0.5 - ts*0.06, ts*0.025, ts*0.02); ctx.fill();
+    } else {                                         // flower
+      const sw = Math.sin(t*1.3 + k + f)*2, hx = fx + sw, hy = base - fh;
+      ctx.strokeStyle = tc('#3f9a3a'); ctx.lineWidth = Math.max(1.5, ts*0.05);
+      ctx.beginPath(); ctx.moveTo(fx, base); ctx.lineTo(hx, hy); ctx.stroke();
+      ctx.fillStyle = tc(cols[Math.floor(hash(k*7+f*13)*cols.length)]);
+      for(let p = 0; p < 5; p++){ const a = p*Math.PI*0.4; ellipse(ctx, hx + Math.cos(a)*ts*0.07, hy + Math.sin(a)*ts*0.07, ts*0.06, ts*0.06); ctx.fill(); }
+      ctx.fillStyle = tc('#ffd43b'); ellipse(ctx, hx, hy, ts*0.045, ts*0.045); ctx.fill();
+    }
+  }
+}
+function palm(x, base, h, t){
+  const tx = x + h*0.25, ty = base - h;
+  ctx.strokeStyle = tc('#8a5a2b'); ctx.lineWidth = Math.max(4, h*0.07); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x, base); ctx.quadraticCurveTo(x - h*0.05, base - h*0.6, tx, ty); ctx.stroke();
+  ctx.fillStyle = tc('#2e9e48');
+  for(let i = 0; i < 6; i++){
+    const a = -Math.PI + i*(Math.PI/5) + Math.sin(t*1.2 + i)*0.04;
+    ctx.save(); ctx.translate(tx, ty); ctx.rotate(a); ellipse(ctx, h*0.2, h*0.03, h*0.22, h*0.05, 0.2); ctx.fill(); ctx.restore();
+  }
+  ctx.fillStyle = tc('#6b4423');
+  for(const [dx, dy] of [[-0.03,0.04],[0.03,0.05]]){ ellipse(ctx, tx + h*dx, ty + h*dy, h*0.035, h*0.035); ctx.fill(); }
+}
+function rail(yb, h, color){
+  const sp = 70, off = ((cam*W % sp) + sp) % sp;
+  ctx.fillStyle = tc(color);
+  for(let x = -off; x < W + sp; x += sp) ctx.fillRect(x - 3, yb - h, 6, h);
+  ctx.fillRect(0, yb - h, W, Math.max(3, h*0.14)); ctx.fillRect(0, yb - h*0.55, W, Math.max(3, h*0.12));
+}
+function hay(x, y, h){
+  ctx.fillStyle = tc('#e8c35a'); ctx.strokeStyle = tc('#b8902f'); ctx.lineWidth = 2;
+  rr(ctx, x - h*0.8, y - h, h*1.6, h, h*0.25); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); for(const f of [0.35, 0.65]){ ctx.moveTo(x - h*0.75, y - h*f); ctx.lineTo(x + h*0.75, y - h*f); } ctx.stroke();
+}
+function shellOrStar(x, y, sz, star){
+  if(star){
+    ctx.fillStyle = tc('#ff8a3d'); ctx.beginPath();
+    for(let i = 0; i < 10; i++){ const r = i % 2 ? sz*0.45 : sz, a = -Math.PI/2 + i*Math.PI/5; ctx.lineTo(x + Math.cos(a)*r, y + Math.sin(a)*r*0.6); }
+    ctx.closePath(); ctx.fill();
+  } else {
+    ctx.fillStyle = tc('#ffb3c1'); ctx.strokeStyle = tc('#e07b91'); ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(x - sz, y); ctx.arc(x, y, sz, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); for(let i = 1; i < 5; i++){ const a = Math.PI + i*Math.PI/5; ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a)*sz, y + Math.sin(a)*sz); } ctx.stroke();
+  }
+}
+
+/* far bank behind the track */
+function drawFar(P, bankTop, t){
+  const wt = G.waterTop;
+  if(S.racer === 'turtle'){                         // the sea behind the beach
+    const g = ctx.createLinearGradient(0, bankTop - H*0.03, 0, wt);
+    g.addColorStop(0, tc('#64cdf2')); g.addColorStop(1, tc('#2a8fd4'));
+    ctx.fillStyle = g; ctx.fillRect(0, bankTop - H*0.03, W, wt - bankTop + H*0.03 + 2);
+    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3; ctx.beginPath();
+    for(let x = 0; x <= W + 10; x += 10){ const yy = wt - 3 + Math.sin((x + cam*W*0.5)*0.03 + t*2)*2.5; if(x) ctx.lineTo(x, yy); else ctx.moveTo(x, yy); }
+    ctx.stroke();
+    return;
+  }
+  ctx.fillStyle = P.bank; ctx.fillRect(0, bankTop, W, wt - bankTop + 2);
+  const farm = S.racer === 'pig' || S.racer === 'chicken', garden = S.racer === 'snail';
+  worldLoop(0.7, 0.13, (k, sx) => {
+    const ts = H*0.05*(0.7 + hash(k+9)*0.7), base = bankTop + H*0.012 + hash(k+4)*H*0.012;
+    if(farm && hash(k+31) < 0.25) barn(sx, base, ts*1.3);
+    else if(garden) flowerPatch(sx, base, ts, k, t);
+    else tree(P, sx, base, ts, k);
+  });
+  ctx.fillStyle = P.bankEdge; ctx.fillRect(0, wt - 4, W, 6);
+}
+
+/* the track itself */
+function drawGround(t){
+  const P = THEMES[S.scene] || THEMES.day, wt = G.waterTop, wb = G.waterBot, camPx = cam*W;
+  const Gd = GROUNDS[S.racer];
+  if(!Gd){                                          // duck: water with waves
+    let g = ctx.createLinearGradient(0, wt, 0, wb);
+    g.addColorStop(0, P.water[0]); g.addColorStop(0.35, P.water[1]); g.addColorStop(1, P.water[2]);
+    ctx.fillStyle = g; ctx.fillRect(0, wt, W, wb - wt);
+    ctx.strokeStyle = P.wave; ctx.lineCap = 'round';
+    for(let y = wt + 12, j = 0; y < wb; y += 24, j++){
+      const depth = (y - wt)/(wb - wt), spx = 70 + depth*40;
+      ctx.lineWidth = 1.2 + depth*1.6;
+      const off = (((camPx - t*18) + j*29.7) % spx + spx) % spx;
+      ctx.beginPath();
+      for(let x = -off - spx; x < W + spx; x += spx){
+        const yy = y + Math.sin(t*1.5 + x*0.02 + j)*2;
+        ctx.moveTo(x, yy); ctx.quadraticCurveTo(x+spx*0.12, yy-4, x+spx*0.24, yy); ctx.quadraticCurveTo(x+spx*0.36, yy+4, x+spx*0.48, yy);
+      }
+      ctx.stroke();
+    }
+    return;
+  }
+  const g = ctx.createLinearGradient(0, wt, 0, wb);
+  g.addColorStop(0, tc(Gd.top)); g.addColorStop(1, tc(Gd.bot));
+  ctx.fillStyle = g; ctx.fillRect(0, wt, W, wb - wt);
+  // texture fixed to the ground, so it scrolls with the camera
+  const sp = 48, kA = Math.floor(camPx/sp) - 1, kB = Math.floor((camPx + W)/sp) + 1;
+  const dots = new Path2D(), specials = [];
+  for(let y = wt + 10, j = 0; y < wb; y += 22, j++){
+    for(let k = kA; k <= kB; k++){
+      const hv = hash(k*13.7 + j*7.3), px = k*sp - camPx + hash(k*5.1 + j*3.3)*sp, py = y + (hv - 0.5)*12;
+      const sz = 1.5 + hash(k*2.7 + j)*2.5;
+      if(S.racer === 'chicken'){ const a = hv*Math.PI; dots.moveTo(px, py); dots.lineTo(px + Math.cos(a)*9, py + Math.sin(a)*4); }
+      else if(S.racer === 'horse'){ dots.moveTo(px + sz*1.4, py); dots.ellipse(px, py, sz*1.4, sz*0.8, 0, 0, Math.PI*2); }
+      else { dots.moveTo(px + sz, py); dots.arc(px, py, sz, 0, Math.PI*2); }
+      if(hv < 0.04) specials.push([px, py, hash(k + j*31)]);
+    }
+  }
+  if(S.racer === 'chicken'){ ctx.strokeStyle = Gd.dot; ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.stroke(dots); }
+  else { ctx.fillStyle = Gd.dot; ctx.fill(dots); }
+  for(const [px, py, r] of specials){
+    if(S.racer === 'pig'){                          // mud puddles
+      ctx.fillStyle = tc('#4a2b14'); ellipse(ctx, px, py, 26 + r*30, 7 + r*5); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(px, py, 20 + r*24, 4 + r*3, 0, Math.PI*1.1, Math.PI*1.6); ctx.stroke();
+    } else if(S.racer === 'chicken'){               // corn for the chickens
+      ctx.fillStyle = tc('#ffc93c'); for(let q = 0; q < 4; q++){ ellipse(ctx, px + q*5 - 7, py + (q%2)*3, 2.4, 2); ctx.fill(); }
+    } else if(S.racer === 'turtle') shellOrStar(px, py, 6 + r*4, r < 0.5);
+    else if(S.racer === 'snail'){                    // fallen leaf
+      ctx.fillStyle = tc('#5fae45'); ellipse(ctx, px, py, 9, 4, r*3); ctx.fill();
+    }
+  }
+  if(S.racer === 'horse') rail(wt + 4, H*0.05, '#ffffff');
+  if(S.racer === 'pig' || S.racer === 'chicken') rail(wt + 4, H*0.045, '#a0703c');
+  if(S.racer === 'turtle') worldLoop(1, 0.3, (k, sx) => { if(hash(k+5) < 0.85) palm(sx, wt + 4, H*0.13*(0.8 + hash(k+2)*0.5), t); });
+}
+
 function drawNear(t){
-  // foreground reeds on the near bank (parallax > 1)
   const P = THEMES[S.scene] || THEMES.day, wb = G.waterBot;
+  switch(S.racer){
+    case 'horse': rail(wb + H*0.012, H*0.05, '#ffffff'); return;
+    case 'pig': case 'chicken':
+      worldLoop(1.3, 0.16, (k, sx) => { if(hash(k+41) < 0.5) hay(sx, wb + H*0.05, H*0.045); }); return;
+    case 'turtle':
+      worldLoop(1.3, 0.12, (k, sx) => { const r = hash(k+17); if(r < 0.4) shellOrStar(sx, wb + H*0.035, H*0.016, r < 0.2); }); return;
+    case 'snail':
+      worldLoop(1.3, 0.07, (k, sx) => { if(hash(k+23) < 0.6) flowerPatch(sx, wb + H*0.065, H*0.06, k + 500, t); }); return;
+  }
+  // duck: reeds on the near bank (parallax > 1)
   const par = 1.3, sp = 0.05;
   const k0 = Math.floor((cam*par)/sp) - 2, k1 = k0 + Math.ceil(1/sp) + 4;
   ctx.strokeStyle = P.reed; ctx.lineCap = 'round';
@@ -856,7 +1326,7 @@ function drawLabel(d, s){
   const maxW = Math.max(80, s*2.4);
   if(ctx.measureText(txt).width > maxW){ while(txt.length > 1 && ctx.measureText(txt + '…').width > maxW) txt = txt.slice(0,-1); txt += '…'; }
   const w = ctx.measureText(txt).width + 12, h = fs + 8;
-  const sx = (d.x - cam)*W - s*0.26, sy = d.y - s*0.66 - h;
+  const sx = (d.x - cam)*W + s*racer().lx, sy = d.y - s*(racer().h + 0.04) - h;
   ctx.fillStyle = d.finished && d.rank < (race ? race.nW : 0) ? 'rgba(255,212,59,.96)' : 'rgba(255,255,255,.9)';
   ctx.strokeStyle = 'rgba(23,50,92,.85)'; ctx.lineWidth = 2;
   rr(ctx, sx - w/2, sy, w, h, h/2); ctx.fill(); ctx.stroke();
@@ -872,7 +1342,7 @@ function render(t){
     const sx = (d.x - cam)*W;
     if(sx < -s*1.2 || sx > W + s*1.2) continue;
     const isMoving = moving && !(d.finished && race && (race.t - race.cd - d.T) > 1.5);
-    drawDuck(ctx, sx, d.y, s, d.col, t + d.phase, d.num, isMoving);
+    drawRacer(ctx, S.racer, sx, d.y, s, d.col, t + d.phase, d.num, isMoving);
   }
   drawNear(t);
   // name labels on top
@@ -948,6 +1418,60 @@ const Snd = {
   },
   beep(f, d){ if(!this.ok()) return; this.tone(f, this.ctx.currentTime, d, 'square', 0.12); },
   horn(){ if(!this.ok()) return; const t = this.ctx.currentTime; [523.25, 659.25, 783.99].forEach(f=>this.tone(f, t, 0.6, 'sawtooth', 0.07)); this.tone(1046.5, t, 0.6, 'square', 0.06); },
+  /* each racer's voice */
+  call(p=1, vol=0.6){
+    switch(S.racer){
+      case 'horse': return this.neigh(p, vol);
+      case 'pig': return this.oink(p, vol);
+      case 'chicken': return this.cluck(p, vol);
+      case 'turtle': return this.bloop(p, vol);
+      case 'snail': return this.boing(p, vol);
+      default: return this.quack(p, vol);
+    }
+  },
+  neigh(p=1, vol=0.6){
+    if(!this.ok()) return;
+    const c = this.ctx, t = c.currentTime, o = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain();
+    const bp = c.createBiquadFilter(), g = c.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(620*p, t); o.frequency.exponentialRampToValueAtTime(980*p, t + 0.15); o.frequency.exponentialRampToValueAtTime(480*p, t + 0.75);
+    lfo.frequency.value = 12; lg.gain.value = 70*p; lfo.connect(lg); lg.connect(o.frequency);
+    bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 1.6;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol*0.4, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
+    o.connect(bp); bp.connect(g); g.connect(this.sfxG);
+    o.start(t); lfo.start(t); o.stop(t + 0.85); lfo.stop(t + 0.85);
+  },
+  oink(p=1, vol=0.6){
+    if(!this.ok()) return;
+    const c = this.ctx, t = c.currentTime;
+    for(let k = 0; k < 2; k++){
+      const t0 = t + k*0.16, o = c.createOscillator(), lp = c.createBiquadFilter(), g = c.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(210*p, t0); o.frequency.exponentialRampToValueAtTime(130*p, t0 + 0.12);
+      lp.type = 'bandpass'; lp.frequency.value = 650; lp.Q.value = 2.5;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol*0.9, t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14);
+      o.connect(lp); lp.connect(g); g.connect(this.sfxG); o.start(t0); o.stop(t0 + 0.16);
+    }
+  },
+  cluck(p=1, vol=0.6){
+    if(!this.ok()) return;
+    const c = this.ctx, t = c.currentTime;
+    const notes = [[0, 0.07, 760, 520], [0.13, 0.07, 760, 520], [0.28, 0.32, 640, 980]];
+    for(const [dt, d, f1, f2] of notes){
+      const t0 = t + dt, o = c.createOscillator(), bp = c.createBiquadFilter(), g = c.createGain();
+      o.type = 'square'; o.frequency.setValueAtTime(f1*p, t0); o.frequency.exponentialRampToValueAtTime(f2*p, t0 + d);
+      bp.type = 'bandpass'; bp.frequency.value = 1600; bp.Q.value = 2;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol*0.35, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+      o.connect(bp); bp.connect(g); g.connect(this.sfxG); o.start(t0); o.stop(t0 + d + 0.02);
+    }
+  },
+  bloop(p=1, vol=0.6){ if(!this.ok()) return; this.tone(260*p, this.ctx.currentTime, 0.16, 'sine', vol*0.5, undefined, 640*p); },
+  boing(p=1, vol=0.6){
+    if(!this.ok()) return;
+    const t = this.ctx.currentTime;
+    this.tone(520*p, t, 0.3, 'triangle', vol*0.4, undefined, 240*p);
+    this.tone(780*p, t + 0.05, 0.2, 'sine', vol*0.2, undefined, 1200*p);
+  },
+  hoof(){ if(!this.ok()) return; this.clop(600 + Math.random()*500, this.ctx.currentTime, 0.05, this.sfxG); },
   quack(p=1, vol=0.6){
     if(!this.ok()) return;
     const c = this.ctx, t = c.currentTime;
@@ -979,8 +1503,9 @@ const Snd = {
   startWater(){
     if(!this.ctx || !S.sfx || this.water) return;
     const c = this.ctx, src = c.createBufferSource(), lp = c.createBiquadFilter(), g = c.createGain();
-    src.buffer = this.brown; src.loop = true; lp.type = 'lowpass'; lp.frequency.value = 700; g.gain.setValueAtTime(0.0001, c.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.12, c.currentTime + 1);
+    const amb = { duck:[700,0.12], turtle:[800,0.1], horse:[260,0.16] }[S.racer] || [420,0.05];   // water, waves, rumble, breeze
+    src.buffer = this.brown; src.loop = true; lp.type = 'lowpass'; lp.frequency.value = amb[0]; g.gain.setValueAtTime(0.0001, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(amb[1], c.currentTime + 1);
     src.connect(lp); lp.connect(g); g.connect(this.sfxG); src.start();
     this.water = {src, g};
   },
@@ -988,20 +1513,67 @@ const Snd = {
     if(!this.water) return; const {src, g} = this.water, t = this.ctx.currentTime;
     g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0.0001, t, 0.3); src.stop(t + 1.5); this.water = null;
   },
-  startMusic(){
-    if(!this.ctx || !S.music || this.musTimer) return;
-    const c = this.ctx, bpm = 150, step = 60/bpm/2;
+  /* ---- cute, upbeat farm tune (original): boom-chick bass, banjo plucks,
+         a whistled melody, clip-clop woodblock and a shaker ---- */
+  pluck(f, t0, dur, vol, dest){
+    const c = this.ctx, g = c.createGain(), lp = c.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.setValueAtTime(4200, t0); lp.frequency.exponentialRampToValueAtTime(900, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    for(const [type, mul, v] of [['triangle',1,1],['square',2,0.25],['sawtooth',1.003,0.2]]){
+      const o = c.createOscillator(), og = c.createGain(); o.type = type; o.frequency.value = f*mul; og.gain.value = v;
+      o.connect(og); og.connect(lp); o.start(t0); o.stop(t0 + dur + 0.05);
+    }
+    lp.connect(g); g.connect(dest);
+  },
+  whistle(f, t0, dur, vol, dest){
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f*0.97, t0); o.frequency.exponentialRampToValueAtTime(f, t0 + 0.04);
+    lfo.frequency.value = 6; lg.gain.value = f*0.012; lfo.connect(lg); lg.connect(o.frequency);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.03);
+    g.gain.setValueAtTime(vol, t0 + dur*0.7); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(dest); o.start(t0); lfo.start(t0); o.stop(t0 + dur + 0.05); lfo.stop(t0 + dur + 0.05);
+  },
+  clop(f, t0, vol, dest){
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f, t0); o.frequency.exponentialRampToValueAtTime(f*0.6, t0 + 0.05);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.07);
+    o.connect(g); g.connect(dest); o.start(t0); o.stop(t0 + 0.1);
+  },
+  shake(t0, vol, dest){
+    const c = this.ctx, src = c.createBufferSource(), hp = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = this.white; hp.type = 'highpass'; hp.frequency.value = 6500;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.05);
+    src.connect(hp); hp.connect(g); g.connect(dest); src.start(t0, Math.random()*1.5, 0.08);
+  },
+  startMusic(force){
+    if(!this.ctx || this.musTimer || (!S.music && !force)) return;
+    const c = this.ctx, step = 60/168/2, out = this.musG;          // 168 bpm, 8th-note steps
     const mf = m => 440*Math.pow(2, (m-69)/12);
-    const prog = [[48,52,55],[43,47,50],[45,48,52],[41,45,48]];   // C G Am F
-    const scale = [60,62,64,67,69,72,74,76,79];
-    const mel = []; for(let i=0;i<32;i++){ mel.push(rand() < (i%2 ? 0.45 : 0.85) ? scale[Math.floor(rand()*scale.length)] : 0); }
-    let n = 0, next = c.currentTime + 0.05;
+    // chord per bar: [bass root, bass fifth, chord tones]
+    const G = [43,50,[67,71,74]], C = [48,55,[64,67,72]], D = [50,45,[66,69,74]];
+    const bars = [G,C,G,D, G,C,D,G];
+    const mel = [                                                 // 8 steps per bar, 0 = rest
+      67,71,74,71, 72,71,69,67,   64,67,72,67, 76,74,72,0,
+      71,74,79,74, 71,69,67,69,   66,69,74,72, 69,66,62,0,
+      67,71,74,71, 72,71,69,67,   72,76,79,76, 74,72,71,72,
+      74,78,74,72, 69,66,62,66,   67,0,71,0,   67,0,0,0
+    ];
+    let n = 0, next = c.currentTime + 0.06;
     const tick = () => {
-      while(next < c.currentTime + 0.2){
-        const bar = Math.floor(n/8) % 4, b = n % 8, ch = prog[bar];
-        if(b % 2 === 0) this.tone(mf(ch[0] - 12 + (b===4||b===0 ? 0 : 7)), next, step*0.9, 'triangle', 0.35, this.musG);
-        else ch.forEach(m => this.tone(mf(m + 12), next, step*0.5, 'square', 0.045, this.musG));
-        const m = mel[n % 32]; if(m) this.tone(mf(m + 12), next, step*0.85, 'square', 0.06, this.musG);
+      while(next < c.currentTime + 0.25){
+        const bi = Math.floor(n/8) % 8, b = n % 8, pass = Math.floor(n/64) % 2, ch = bars[bi];
+        // boom-chick
+        if(b === 0 || b === 4) this.pluck(mf(b === 0 ? ch[0] : ch[1]), next, 0.28, 0.32, out);
+        if(b === 2 || b === 6){ ch[2].forEach(m=>this.pluck(mf(m), next, 0.12, 0.05, out)); this.clop(b === 2 ? 1100 : 850, next, 0.12, out); }
+        this.shake(next, b % 2 ? 0.05 : 0.025, out);
+        // melody: banjo first time round, banjo + whistle an octave up the second time
+        const m = mel[n % 64];
+        if(m){
+          this.pluck(mf(m), next, 0.22, 0.16, out);
+          if(pass === 1) this.whistle(mf(m + 12), next, step*0.95, 0.05, out);
+        }
+        // a happy little "boing" at the start of each phrase
+        if(n % 32 === 0) this.tone(mf(79), next, 0.25, 'sine', 0.06, out, mf(91));
         next += step; n++;
       }
     };
@@ -1042,18 +1614,81 @@ $$('.seg').forEach(seg=>{
   const key = seg.dataset.key;
   seg.addEventListener('click', e=>{
     const b = e.target.closest('button'); if(!b) return;
-    S[key] = key === 'duration' ? Number(b.dataset.v) : b.dataset.v;
+    if(key === 'duration'){
+      if(b.dataset.v === 'custom'){ S.durCustom = true; updateDur(); const i = $('#durIn'); i.focus(); i.select(); }
+      else { S.durCustom = false; S.duration = Number(b.dataset.v); updateDur(); }
+      save(); return;
+    }
+    S[key] = b.dataset.v;
     setSeg(key); save();
-    if(key === 'colors') ducks.forEach((d,i)=>d.col = duckColors(i));
+    if(key === 'colors'){ ducks.forEach((d,i)=>d.col = racerColors(i)); drawPickers(); drawLogo(); }
   });
-  setSeg(key);
+  if(key !== 'duration') setSeg(key);
 });
+
+/* race length: presets or your own number of seconds */
+const PRESETS = [10,20,30,45,60,90];
+if(!PRESETS.includes(S.duration)) S.durCustom = true;
+function fmtDur(n){ const m = Math.floor(n/60), s = n%60; return m ? m + ' min' + (s ? ' ' + s + ' sec' : '') : s + ' sec'; }
+function updateDur(){
+  $$('.seg[data-key="duration"] button').forEach(b=>b.classList.toggle('on',
+    S.durCustom ? b.dataset.v === 'custom' : String(S.duration) === b.dataset.v));
+  $('#customDur').classList.toggle('hidden', !S.durCustom);
+  if(document.activeElement !== $('#durIn')) $('#durIn').value = S.duration;
+  $('#durHint').textContent = S.durCustom ? '= ' + fmtDur(S.duration) + ' (5 to 600)' : '(5 to 600)';
+}
+$('#durIn').addEventListener('input', e=>{
+  const n = parseInt(e.target.value, 10);
+  if(n >= 5 && n <= 600){ S.duration = n; save(); updateDur(); }
+});
+$('#durIn').addEventListener('change', e=>{
+  S.duration = clamp(parseInt(e.target.value, 10) || 20, 5, 600); e.target.value = S.duration; save(); updateDur();
+});
+updateDur();
 
 function updateWinners(){
   const n = Math.max(2, raceNames().length);
   S.winners = clamp(S.winners, 1, Math.min(10, n));
   $('#winOut').textContent = S.winners;
 }
+/* racer picker */
+$('#racerPick').innerHTML = Object.keys(RACERS).map(k =>
+  `<button data-v="${k}"><canvas width="180" height="130" aria-hidden="true"></canvas><b>${RACERS[k].name}</b><small>${RACERS[k].place}</small></button>`).join('');
+function drawPickers(){
+  $$('#racerPick button').forEach(b => {
+    const k = b.dataset.v, c = b.querySelector('canvas').getContext('2d'), R = RACERS[k];
+    const sz = Math.min(120, 112/R.h);
+    c.clearRect(0, 0, 180, 130);
+    drawRacer(c, k, 90 + sz/2, R.water ? 112 : 124, sz, racerColors(0, k), 0.4, null, false);
+    b.classList.toggle('on', k === S.racer);
+    b.setAttribute('aria-pressed', k === S.racer);
+  });
+}
+function drawLogo(){
+  const c = $('#logoDuck').getContext('2d'), R = racer(), sz = Math.min(140, 112/R.h);
+  c.clearRect(0, 0, 168, 126);
+  drawRacer(c, S.racer, 84 + sz/2, R.water ? 110 : 120, sz, racerColors(0), 0.4, null, false);
+}
+function applyRacerText(){
+  const R = racer(), pl = R.plural.toLowerCase();
+  $('#appTitle').textContent = R.name + ' Race';
+  $('#appSub').textContent = 'Raffle edition \u00b7 up to ' + MAX_DUCKS + ' ' + pl;
+  $('#tab1Lbl').textContent = R.plural;
+  $('#quickLbl').textContent = 'No names? Race numbered ' + pl + ':';
+  $('#quickN').setAttribute('aria-label', 'Number of ' + pl);
+  $('#namesOnLbl').textContent = 'Names on ' + pl;
+  $('#allLbl').textContent = 'All ' + pl;
+  document.title = 'Raffle ' + R.name + ' Race';
+  updateCount(); drawLogo();
+}
+$('#racerPick').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  S.racer = b.dataset.v; save();
+  ducks.forEach((d,i) => d.col = racerColors(i));
+  layout(); applyRacerText(); drawPickers();
+  Snd.init(); Snd.call(1, 0.5);
+});
+
 $('#winMinus').onclick = ()=>{ S.winners--; updateWinners(); save(); };
 $('#winPlus').onclick = ()=>{ S.winners++; updateWinners(); save(); };
 
@@ -1069,7 +1704,7 @@ let rebuildTimer = 0;
 function updateCount(){
   const n = parseNames(S.names).length;
   const el = $('#count');
-  el.textContent = Math.min(n, MAX_DUCKS) + ' / ' + MAX_DUCKS + ' ducks';
+  el.textContent = Math.min(n, MAX_DUCKS) + ' / ' + MAX_DUCKS + ' ' + racer().plural.toLowerCase();
   el.classList.toggle('over', n > MAX_DUCKS);
   $('#warn').textContent = n > MAX_DUCKS ? `${n} names entered: only the first ${MAX_DUCKS} will race.` : (n === 1 ? 'Add at least one more name.' : '');
   $('#startBtn').disabled = n < 2;
@@ -1090,11 +1725,17 @@ $('#dedupeBtn').onclick = ()=>{
   for(const n of parseNames(S.names)){ const k = n.toLowerCase(); if(!seen.has(k)){ seen.add(k); out.push(n); } }
   setNames(out);
 };
-$('#clearBtn').onclick = ()=>{ if(!S.names.trim() || confirm('Clear all names?')) setNames([]); };
+let clearArmed = 0;
+$('#clearBtn').onclick = ()=>{
+  const b = $('#clearBtn');
+  if(!S.names.trim() || clearArmed){ clearTimeout(clearArmed); clearArmed = 0; b.textContent = 'Clear'; setNames([]); return; }
+  b.textContent = 'Click again to clear';
+  clearArmed = setTimeout(()=>{ clearArmed = 0; b.textContent = 'Clear'; }, 3000);
+};
 $('#quickBtn').onclick = ()=>{
   const n = clamp(parseInt($('#quickN').value, 10) || 20, 2, MAX_DUCKS);
   $('#quickN').value = n;
-  setNames(Array.from({length:n}, (_,i)=>'Duck ' + (i+1)));
+  setNames(Array.from({length:n}, (_,i)=>racer().name + ' ' + (i+1)));
 };
 $('#fileIn').addEventListener('change', e=>{
   const f = e.target.files[0]; if(!f) return;
@@ -1121,6 +1762,14 @@ $('#fsBtnFoot').onclick = toggleFS;
 $$('.fs-btn').forEach(b=>b.addEventListener('click', toggleFS));
 $('#stopBtn').onclick = stopRace;
 $('#againBtn').onclick = startRace;
+$('#removeBtn').onclick = ()=>{ race && race.removal ? putBackWinners() : removeWinners(); };
+function updatePreviewBtn(){ $('#previewBtn').textContent = Snd.musTimer ? 'Stop preview' : 'Preview music'; }
+$('#previewBtn').onclick = ()=>{
+  Snd.init();
+  if(Snd.musTimer) Snd.stopMusic(); else Snd.startMusic(true);
+  updatePreviewBtn();
+};
+$('#optMusic').addEventListener('change', ()=>{ if(!S.music){ Snd.stopMusic(); updatePreviewBtn(); } });
 $('#toSettingsBtn').onclick = stopRace;
 function updateMuteIcon(){ $('#muteBtn').innerHTML = Snd.muted ? ICON.sndOff : ICON.sndOn; }
 $('#muteBtn').onclick = ()=>{ Snd.setMuted(!Snd.muted); updateMuteIcon(); };
@@ -1147,7 +1796,7 @@ window.addEventListener('resize', resize);
 resize();
 buildField(raceNames());
 updateCount(); renderHistory(); updateFSIcons(); updateMuteIcon();
-(function logo(){ const c = $('#logoDuck').getContext('2d'); drawDuck(c, 150, 110, 140, duckColors(0), 0.4, null, false); })();
+applyRacerText(); drawPickers();
 requestAnimationFrame(t=>{ last = t; requestAnimationFrame(frame); });
 
 if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
